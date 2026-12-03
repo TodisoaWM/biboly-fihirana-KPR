@@ -208,3 +208,53 @@ export function suggestChristmasHymns(seed = daySeed()): { protestanta?: HymnSug
     katolika: katolika.length ? katolika[(seed * 7 + 3) % katolika.length] : undefined,
   };
 }
+
+// ─────────────────────────── Taom-baovao ───────────────────────────
+
+/** Section « Taom-baovao » du FFPM, et les chants de fin d'année juste avant. */
+const FFPM_TAOMBAOVAO = { from: 746, to: 751 };
+const FFPM_FAMARANANA = { from: 743, to: 745 };
+/**
+ * Les recueils catholiques n'ont pas de chants du Nouvel An : on y propose
+ * les chants d'action de grâce (« Isaorana… », « Misaotra… »).
+ */
+const FISAORANA_RE = /^(isaorana|isaoranay|misaotra|lsaoranay|fisaorana)/i;
+
+type NewYearPool = { taombaovao: HymnSuggestion[]; famaranana: HymnSuggestion[]; katolika: HymnSuggestion[] };
+let TB_POOL: NewYearPool | null = null;
+
+function newYearPool(): NewYearPool {
+  if (TB_POOL) return TB_POOL;
+  const pool: NewYearPool = { taombaovao: [], famaranana: [], katolika: [] };
+  for (const h of HYMNS) {
+    if (h.title.startsWith('(')) continue;
+    if (h.tradition === 'protestanta') {
+      const pl = h.places.find((p) => p.c === 'ffpm');
+      if (!pl) continue;
+      const s: HymnSuggestion = { id: h.id, title: h.title, page: pl.p, collectionKey: pl.c, tradition: h.tradition };
+      if (pl.p >= FFPM_TAOMBAOVAO.from && pl.p <= FFPM_TAOMBAOVAO.to) pool.taombaovao.push(s);
+      else if (pl.p >= FFPM_FAMARANANA.from && pl.p <= FFPM_FAMARANANA.to) pool.famaranana.push(s);
+    } else if (FISAORANA_RE.test(h.title.trim()) && !/h[oô]stia/i.test(h.title)) {
+      const pl = h.places[0];
+      if (pl) pool.katolika.push({ id: h.id, title: h.title, page: pl.p, collectionKey: pl.c, tradition: h.tradition });
+    }
+  }
+  pool.taombaovao.sort((a, b) => a.page - b.page);
+  pool.famaranana.sort((a, b) => a.page - b.page);
+  TB_POOL = pool;
+  return pool;
+}
+
+/** Chants du Nouvel An (FFPM 746–751), de fin d'année (FFPM 743–745) ou d'action de grâce (catholiques). */
+export function newYearHymns(kind: keyof NewYearPool): HymnSuggestion[] {
+  return newYearPool()[kind];
+}
+
+/** Proposition du jour en janvier : un chant du Nouvel An + un chant catholique d'action de grâce. */
+export function suggestNewYearHymns(seed = daySeed()): { protestanta?: HymnSuggestion; katolika?: HymnSuggestion } {
+  const { taombaovao, katolika } = newYearPool();
+  return {
+    protestanta: taombaovao.length ? taombaovao[seed % taombaovao.length] : undefined,
+    katolika: katolika.length ? katolika[(seed * 7 + 3) % katolika.length] : undefined,
+  };
+}

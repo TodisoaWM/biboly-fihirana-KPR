@@ -8,6 +8,7 @@ import { cardShadow } from '@/theme/elevation';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Icon, IconName } from './Icon';
 import { BeadGarland, Star } from './noel/Decor';
+import { ConfettiLine } from './taombaovao/Decor';
 
 /** Hauteur de la pilule de l'onglet actif (sert aussi a calculer son rayon). */
 const PILL_H = 34;
@@ -38,6 +39,7 @@ type TabBarProps = {
 export function TabBar({ state, navigation }: TabBarProps) {
   const { theme, season } = useTheme();
   const noel = season === 'noel';
+  const tb = season === 'taombaovao';
   const { width } = useWindowDimensions();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
@@ -61,6 +63,12 @@ export function TabBar({ state, navigation }: TabBarProps) {
           <BeadGarland width={width - 60} />
         </View>
       )}
+      {/* Taom-baovao : confettis le long du bord supérieur */}
+      {tb && (
+        <View pointerEvents="none" style={styles.beads}>
+          <ConfettiLine width={width - 60} />
+        </View>
+      )}
       {state.routes.map((route: TabRoute, index: number) => {
         const cfg = TABS[route.name];
         if (!cfg) return null;
@@ -82,7 +90,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
           >
             {/* backgroundColor toujours defini (transparent au repos) : voir styles.pill. */}
             <View style={[styles.pill, { backgroundColor: focused ? theme.primary : 'transparent' }]}>
-              {noel && focused && route.name === 'index' ? (
+              {(noel || tb) && focused && route.name === 'index' ? (
                 <Star size={17} color={theme.gold} />
               ) : (
                 <Icon

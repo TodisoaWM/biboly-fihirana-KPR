@@ -158,6 +158,13 @@ const T: Record<string, Entry> = {
   advent_week_2: { mg: 'Herinandro faharoa · Fiadanana', fr: '2e semaine · Paix', en: 'Week 2 · Peace' },
   advent_week_3: { mg: 'Herinandro fahatelo · Fifaliana', fr: '3e semaine · Joie', en: 'Week 3 · Joy' },
   advent_week_4: { mg: 'Herinandro fahefatra · Fitiavana', fr: '4e semaine · Amour', en: 'Week 4 · Love' },
+  tb_greeting: { mg: 'Arahaba tratry ny taona!', fr: 'Bonne année !', en: 'Happy New Year!' },
+  tb_badge: { mg: 'TAOM-BAOVAO', fr: 'NOUVEL AN', en: 'NEW YEAR' },
+  tb_year: { mg: 'TAONA VAOVAO', fr: 'NOUVELLE ANNÉE', en: 'NEW YEAR' },
+  tb_day_of_year: { mg: "Andro faha-{n} amin'ny {t}", fr: 'Jour {n} sur {t}', en: 'Day {n} of {t}' },
+  tb_hymns: { mg: "HIRAN'NY TAOM-BAOVAO", fr: 'CHANTS DU NOUVEL AN', en: 'NEW YEAR SONGS' },
+  tb_banner: { mg: "Isaorana ny Tompo amin'ny taona vaovao", fr: 'Rendre grâce au Seigneur pour la nouvelle année', en: 'Give thanks to the Lord for the new year' },
+  tb_year_end: { mg: 'FAMARANANA TAONA', fr: 'FIN D’ANNÉE', en: 'YEAR END' },
 };
 
 const LANG_NAME: Record<Lang, string> = { mg: 'Malagasy', fr: 'Français', en: 'English' };

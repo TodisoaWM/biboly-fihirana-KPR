@@ -16,23 +16,43 @@ import {
   Star,
   StarDivider,
 } from '@/components/noel/Decor';
+import {
+  CityFireworks,
+  ConfettiLayer,
+  ConfettiStripe,
+  Curl,
+  Firework,
+  FireworkDivider,
+  MidnightClock,
+  Spark,
+  YearTag,
+} from '@/components/taombaovao/Decor';
 import { Screen } from '@/components/Screen';
 import { getReading } from '@/data/bible';
-import { getHymn, hymnRef, stanzaPreview, suggestChristmasHymns, suggestHymns, type HymnSuggestion } from '@/data/fihirana';
-import { getMofonainaForDate } from '@/data/mofonaina';
+import {
+  getHymn,
+  hymnRef,
+  stanzaPreview,
+  suggestChristmasHymns,
+  suggestHymns,
+  suggestNewYearHymns,
+  type HymnSuggestion,
+} from '@/data/fihirana';
+import { getMofonainaForDate, toISO } from '@/data/mofonaina';
 import { getDailyPsalm, PSALM_BOOK } from '@/data/salamo';
 import { birthdayMessage, birthdaysOn } from '@/lib/birthdays';
 import { useDailyTitle } from '@/lib/dailyTitle';
 import { useI18n } from '@/lib/i18n';
 import { useProfile } from '@/lib/profile';
-import { adventWeek, daysUntilChristmas } from '@/lib/season';
-import { FONTS, NOEL, RADII, SPACING } from '@/theme/colors';
+import { adventWeek, dayOfYear, daysUntilChristmas } from '@/lib/season';
+import { FONTS, NOEL, RADII, SPACING, TB } from '@/theme/colors';
 import { cardShadow } from '@/theme/elevation';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function AndroanyScreen() {
   const { theme, heroImage, heroBlur, season } = useTheme();
   const noel = season === 'noel';
+  const tb = season === 'taombaovao';
   const { width: winW } = useWindowDimensions();
   const router = useRouter();
   const { t, weekday, dayLabel, language } = useI18n();
@@ -49,7 +69,7 @@ export default function AndroanyScreen() {
   const referenceLabel = reading?.label ?? entry.reference;
   const excerpt = reading?.verses[0]?.text ? `« ${reading.verses[0].text} »` : '';
 
-  const suggestions = noel ? suggestChristmasHymns() : suggestHymns();
+  const suggestions = noel ? suggestChristmasHymns() : tb ? suggestNewYearHymns() : suggestHymns();
 
   // Noël : compte à rebours et semaine de l'Avent.
   const now = new Date();
@@ -57,6 +77,16 @@ export default function AndroanyScreen() {
   const countdown =
     dLeft > 1 ? t('noel_countdown').replace('{n}', String(dLeft)) : dLeft === 1 ? t('noel_tomorrow') : dLeft === 0 ? t('noel_today') : t('noel_after');
   const advent = adventWeek(now);
+  // Date du jour (et non celle de la lecture : hors calendrier, la dernière lecture est reprise).
+  const todayISO = toISO(now);
+  // Taom-baovao : où en est-on dans l'année (jour N sur 365/366, et par mois).
+  const year = now.getFullYear();
+  const doy = dayOfYear(now);
+  const monthFill = Array.from({ length: 12 }, (_, m) => {
+    if (m < now.getMonth()) return 1;
+    if (m > now.getMonth()) return 0;
+    return now.getDate() / new Date(year, m + 1, 0).getDate();
+  });
   const psalm = getDailyPsalm();
 
   const openReading = () => router.push({ pathname: '/mofonaina', params: { date: entry.date } });
@@ -71,10 +101,14 @@ export default function AndroanyScreen() {
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.eyebrow, { color: theme.textFaint }]}>
-              {weekday(entry.date)} · {dayLabel(entry.date)}
+              {weekday(todayISO)} · {dayLabel(todayISO)}
             </Text>
             <Text style={[styles.greeting, { color: theme.text }]}>
-              {firstName ? `${t('hello')},\n${firstName}` : `${t('hello')}!`}
+              {tb
+                ? `${t('tb_greeting')}${firstName ? `\n${firstName}` : ''}`
+                : firstName
+                  ? `${t('hello')},\n${firstName}`
+                  : `${t('hello')}!`}
             </Text>
           </View>
           {noel && (
@@ -94,6 +128,7 @@ export default function AndroanyScreen() {
               <Icon name="sunrise" size={22} color={theme.primary} />
             </ImageSlot>
             {noel && <Holly width={30} style={styles.avatarHolly} />}
+            {tb && <Firework size={30} color={TB.coral} style={styles.avatarFirework} />}
           </Pressable>
         </View>
 
@@ -120,6 +155,31 @@ export default function AndroanyScreen() {
             pointerEvents="none"
           />
           {noel && <SnowLayer width={winW - SPACING.xl * 2} height={166} color="#FFFFFF" density={2.2} opacity={0.55} />}
+          {tb && (
+            <>
+              <ConfettiLayer
+                width={winW - SPACING.xl * 2}
+                height={166}
+                density={1.6}
+                opacity={0.7}
+                colors={[TB.champagne, TB.coral, TB.sky, '#FFFFFF']}
+              />
+              <Firework size={70} color={TB.champagne} style={styles.heroFw1} />
+              <Firework size={44} color={TB.coral} style={styles.heroFw2} />
+              <Firework size={30} color={TB.sky} style={styles.heroFw3} />
+            </>
+          )}
+          {tb && !isBirthday && (
+            <>
+              <View style={[styles.countdown, { backgroundColor: TB.gold }]} pointerEvents="none">
+                <Spark size={12} color={TB.night} />
+                <Text style={[styles.countdownText, { color: TB.night }]}>{t('tb_badge')}</Text>
+              </View>
+              <Text style={styles.heroYear} pointerEvents="none">
+                {year}
+              </Text>
+            </>
+          )}
           {noel && !isBirthday && (
             <View style={[styles.countdown, { backgroundColor: NOEL.cranberry }]} pointerEvents="none">
               <Icon name="gift" size={12} color="#FFFFFF" strokeWidth={2.2} />
@@ -155,11 +215,36 @@ export default function AndroanyScreen() {
           </View>
         )}
 
+        {/* Taom-baovao : le fil de l'année */}
+        {tb && (
+          <View style={[styles.advent, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <MidnightClock size={44} face={theme.surface} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.adventLabel, { color: theme.accent }]}>{t('tb_year')}</Text>
+              <Text style={[styles.adventWeek, { color: theme.text }]}>
+                {t('tb_day_of_year').replace('{n}', String(doy.day)).replace('{t}', String(doy.total))}
+              </Text>
+              <View style={styles.months}>
+                {monthFill.map((f, m) => (
+                  <View key={m} style={[styles.month, { backgroundColor: theme.border }]}>
+                    {f > 0 && <View style={{ width: `${Math.round(f * 100)}%`, height: '100%', backgroundColor: theme.gold }} />}
+                  </View>
+                ))}
+              </View>
+            </View>
+          </View>
+        )}
+
         {/* Carte Mofon'aina du jour */}
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'lg')]}>
           {noel && (
             <View style={styles.cardStripe} pointerEvents="none">
               <CandyStripe width={winW} height={6} />
+            </View>
+          )}
+          {tb && (
+            <View style={styles.cardStripe} pointerEvents="none">
+              <ConfettiStripe width={winW} height={6} />
             </View>
           )}
           <View style={styles.cardTop}>
@@ -180,10 +265,13 @@ export default function AndroanyScreen() {
             style={[styles.cta, { backgroundColor: theme.primary, shadowColor: theme.primary }]}
           >
             {noel && <Star size={14} color={NOEL.goldSoft} />}
+            {tb && <Spark size={14} color={TB.champagne} />}
             <Text style={[styles.ctaText, { color: theme.onPrimary }]}>{t('read_today')}</Text>
             <Icon name="arrow-right" size={18} color={theme.onPrimary} strokeWidth={2.2} />
           </Pressable>
           {noel && <Holly width={60} style={styles.cardHolly} />}
+          {tb && <Firework size={58} color={theme.gold} style={styles.cardFirework} />}
+          {tb && <Curl size={30} color={TB.coral} style={styles.cardCurl} />}
           {noel && (
             <HangingBaubles
               style={styles.cardBaubles}
@@ -200,11 +288,18 @@ export default function AndroanyScreen() {
             <StarDivider color={theme.accent} line={theme.border} />
           </View>
         )}
+        {tb && (
+          <View style={{ marginTop: 22 }}>
+            <FireworkDivider color={TB.coral} line={theme.border} />
+          </View>
+        )}
 
         {/* Salamo atolotra : un Psaume par jour, les 150 sans répétition par cycle */}
-        <View style={[styles.suggHead, noel && { marginTop: 18 }]}>
+        <View style={[styles.suggHead, (noel || tb) && { marginTop: 18 }]}>
           {noel ? (
             <Bauble size={20} color={theme.primary} />
+          ) : tb ? (
+            <Spark size={20} color={theme.primary} />
           ) : (
             <View style={[styles.suggHeadDot, { backgroundColor: theme.primary }]}>
               <Icon name="book" size={13} color={theme.onPrimary} strokeWidth={2} />
@@ -236,6 +331,7 @@ export default function AndroanyScreen() {
             </View>
           </View>
           {noel && <Bow width={52} style={styles.bow} />}
+          {tb && <YearTag year={year} style={styles.yearTag} />}
         </Pressable>
 
         {/* Proposition de chant du jour (protestant + catholique) */}
@@ -244,18 +340,25 @@ export default function AndroanyScreen() {
             <View style={styles.suggHead}>
               {noel ? (
                 <Bauble size={20} color={theme.accent} />
+              ) : tb ? (
+                <Firework size={22} color={theme.accent} />
               ) : (
                 <View style={[styles.suggHeadDot, { backgroundColor: theme.accent }]}>
                   <Icon name="music" size={13} color={theme.onPrimary} strokeWidth={2} />
                 </View>
               )}
-              <Text style={[styles.suggLabel, { color: theme.accent }]}>{t(noel ? 'noel_hymns' : 'song_suggestion')}</Text>
+              <Text style={[styles.suggLabel, { color: theme.accent }]}>{t(noel ? 'noel_hymns' : tb ? 'tb_hymns' : 'song_suggestion')}</Text>
             </View>
             {/* Un seul cadre ; chaque chant garde son bloc coloré (protestant / catholique). */}
-            <View style={[styles.suggGroup, noel && { paddingTop: 14 }, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'md')]}>
+            <View style={[styles.suggGroup, (noel || tb) && { paddingTop: 14 }, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'md')]}>
               {noel && (
                 <View style={styles.cardStripe} pointerEvents="none">
                   <CandyStripe width={winW} height={6} colors={[NOEL.pine, '#FFFFFF', NOEL.cranberry, '#FFFFFF']} />
+                </View>
+              )}
+              {tb && (
+                <View style={styles.cardStripe} pointerEvents="none">
+                  <ConfettiStripe width={winW} height={6} colors={[TB.indigo, TB.gold]} />
                 </View>
               )}
               {([suggestions.protestanta, suggestions.katolika].filter(Boolean) as HymnSuggestion[]).map((sg) => {
@@ -296,6 +399,7 @@ export default function AndroanyScreen() {
                 );
               })}
               {noel && <Holly width={56} style={styles.groupHolly} />}
+              {tb && <Curl size={40} color={TB.gold} style={styles.groupHolly} />}
             </View>
           </>
         )}
@@ -304,6 +408,12 @@ export default function AndroanyScreen() {
         {noel && (
           <View style={styles.forest}>
             <SnowyForest width={winW} />
+          </View>
+        )}
+        {/* Taom-baovao : feux d'artifice au-dessus des maisons */}
+        {tb && (
+          <View style={styles.forest}>
+            <CityFireworks width={winW} color={theme.primary} />
           </View>
         )}
       </ScrollView>
@@ -416,6 +526,28 @@ const styles = StyleSheet.create({
   },
   headerBaubles: { position: 'absolute', right: 74, top: -22 },
   avatarHolly: { position: 'absolute', left: -12, top: -12 },
+  avatarFirework: { position: 'absolute', left: -14, top: -14 },
+  heroFw1: { position: 'absolute', right: -22, top: -26 },
+  heroFw2: { position: 'absolute', right: 134, top: 6 },
+  heroFw3: { position: 'absolute', right: 112, top: 50, opacity: 0.8 },
+  heroYear: {
+    position: 'absolute',
+    right: 22,
+    top: 18,
+    fontFamily: FONTS.display,
+    fontSize: 40,
+    lineHeight: 46,
+    color: TB.champagne,
+    letterSpacing: 1,
+    textShadowColor: 'rgba(11,16,38,0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
+  },
+  months: { flexDirection: 'row', gap: 3, marginTop: 8 },
+  month: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  cardFirework: { position: 'absolute', right: -12, top: -20 },
+  cardCurl: { position: 'absolute', right: 44, top: -12 },
+  yearTag: { position: 'absolute', right: 40, top: -4 },
   countdown: {
     position: 'absolute',
     left: 16,

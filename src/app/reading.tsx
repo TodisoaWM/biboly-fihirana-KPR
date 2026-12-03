@@ -7,6 +7,7 @@ import { FavButton } from '@/components/FavButton';
 import { HomeButton } from '@/components/HomeButton';
 import { Icon } from '@/components/Icon';
 import { BeadGarland, CandyStripe, Holly, Star } from '@/components/noel/Decor';
+import { ConfettiLine, ConfettiStripe, Firework, Spark } from '@/components/taombaovao/Decor';
 import { ProfileButton } from '@/components/ProfileButton';
 import { Screen } from '@/components/Screen';
 import { TextSizeControl } from '@/components/TextSizeControl';
@@ -19,6 +20,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 export default function ReadingScreen() {
   const { theme, fontScale, season } = useTheme();
   const noel = season === 'noel';
+  const tb = season === 'taombaovao';
   const { width: winW } = useWindowDimensions();
   const { t } = useI18n();
   const router = useRouter();
@@ -99,7 +101,7 @@ export default function ReadingScreen() {
         </View>
         <Pressable style={styles.topCenter} onPress={() => router.push({ pathname: '/chapters', params: { book: bookCode } })}>
           <View style={styles.titleRow}>
-            {noel && <Star size={11} color={theme.gold} />}
+            {(noel || tb) && <Spark size={11} color={theme.gold} />}
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -108,7 +110,7 @@ export default function ReadingScreen() {
             >
               {book?.name ?? bookCode} {chapter}
             </Text>
-            {noel && <Star size={11} color={theme.gold} />}
+            {(noel || tb) && <Spark size={11} color={theme.gold} />}
           </View>
           <Text numberOfLines={1} style={[styles.bookSub, { color: theme.textFaint }]}>
             {(book ? (book.testament === 'TT' ? t('ot') : t('nt')) : '').toUpperCase()} · {t('chapter_word')} {chapter}
@@ -121,6 +123,11 @@ export default function ReadingScreen() {
         {noel && (
           <View style={styles.topStripe} pointerEvents="none">
             <CandyStripe width={winW} height={4} />
+          </View>
+        )}
+        {tb && (
+          <View style={styles.topStripe} pointerEvents="none">
+            <ConfettiStripe width={winW} height={4} />
           </View>
         )}
       </View>
@@ -145,9 +152,9 @@ export default function ReadingScreen() {
             return (
               <View key={v.n} nativeID={`v-${v.n}`} ref={isStart ? startVerseRef : undefined}>
                 {v.headings?.map((h, i) =>
-                  noel ? (
+                  noel || tb ? (
                     <View key={i} style={styles.noelHeading}>
-                      <Holly width={30} />
+                      {noel ? <Holly width={30} /> : <Firework size={24} color={theme.gold} />}
                       <Text style={[styles.heading, styles.noelHeadingText, { color: theme.accent }]}>{h}</Text>
                     </View>
                   ) : (
@@ -161,7 +168,7 @@ export default function ReadingScreen() {
                     <Text style={[styles.verseNum, { color: hi ? theme.primary : theme.accent }]}>{v.n} </Text>
                     {v.text}
                   </Text>
-                  {noel && isStart && <Star size={18} color={theme.gold} style={styles.hiStar} />}
+                  {(noel || tb) && isStart && <Star size={18} color={theme.gold} style={styles.hiStar} />}
                 </View>
               </View>
             );
@@ -175,6 +182,11 @@ export default function ReadingScreen() {
         {noel && (
           <View style={styles.bottomBeads} pointerEvents="none">
             <BeadGarland width={winW} />
+          </View>
+        )}
+        {tb && (
+          <View style={styles.bottomBeads} pointerEvents="none">
+            <ConfettiLine width={winW} />
           </View>
         )}
         <Pressable

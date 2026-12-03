@@ -16,13 +16,13 @@ type Pos = { style?: StyleProp<ViewStyle> };
  * pour que le rendu client corresponde au HTML statique (hydratation).
  */
 const noSubscribe = () => () => {};
-function useCanDraw(width: number) {
+export function useCanDraw(width: number) {
   // false pendant le pré-rendu et l'hydratation, true ensuite (et toujours en natif).
   const client = useSyncExternalStore(noSubscribe, () => true, () => false);
   return client && width > 0;
 }
 
-const hidden = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
+export const hidden = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
 
 // ───────────────────────────── motifs de base ─────────────────────────────
 
@@ -194,7 +194,7 @@ export function BeadGarland({ width, style }: { width: number } & Pos) {
 }
 
 /** Pseudo-aléatoire stable (mêmes flocons à chaque rendu). */
-function rand(seed: number) {
+export function rand(seed: number) {
   const x = Math.sin(seed * 9301 + 49297) * 233280;
   return x - Math.floor(x);
 }

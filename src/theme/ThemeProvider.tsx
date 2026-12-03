@@ -4,7 +4,7 @@ import { useColorScheme } from 'react-native';
 
 import { seasonForDate, type Season } from '@/lib/season';
 
-import { Accent, DARK, LIGHT, NOEL_DARK, NOEL_LIGHT, onColorFor, Palette, ThemeName } from './colors';
+import { Accent, DARK, LIGHT, NOEL_DARK, NOEL_LIGHT, onColorFor, Palette, TB_DARK, TB_LIGHT, ThemeName } from './colors';
 import { DATED_HERO_KEYS, HERO_KEYS, HERO_THEMES, NOEL_HERO_KEYS } from './heroThemes.generated';
 
 type Mode = 'light' | 'dark' | 'system';
@@ -21,7 +21,7 @@ type ThemeContextValue = {
   heroImage: number | null;
   heroBlur: string | undefined;
   heroLabel: string | undefined;
-  /** Saison en cours (Noël en décembre…), null le reste de l'année. */
+  /** Saison en cours (Noël en décembre, Taom-baovao en janvier), null le reste de l'année. */
   season: Season | null;
   setMode: (m: Mode) => void;
   setAccentOverride: (a: Accent | null) => void;
@@ -68,6 +68,8 @@ function buildTheme(
   // Saison : sa palette passe devant l'ambiance de l'image du jour.
   if (season === 'noel') {
     out = { ...out, ...(scheme === 'dark' ? NOEL_DARK : NOEL_LIGHT) };
+  } else if (season === 'taombaovao') {
+    out = { ...out, ...(scheme === 'dark' ? TB_DARK : TB_LIGHT) };
   }
   if (accentOverride) {
     out = { ...out, primary: accentOverride, onPrimary: onColorFor(accentOverride) };

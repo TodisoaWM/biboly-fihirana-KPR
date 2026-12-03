@@ -172,6 +172,79 @@ export const NOEL = {
   wood: '#5A3A22',
 } as const;
 
+/**
+ * Thème Taom-baovao (janvier) — nuit indigo et or, comme la nuit du Nouvel An.
+ * Indigo pour les actions, mena-maraina (corail foncé) pour les accents.
+ */
+export const TB_LIGHT: Partial<Palette> = {
+  bg: '#FBF8F1',
+  bg2: '#F3EEE3',
+  surface: '#FFFFFF',
+  surfaceAlt: '#F1ECE2',
+  chipBg: '#E7EAF4',
+  chipText: '#24305E',
+  tabActiveBg: '#E7EAF4',
+  text: '#1C1A22',
+  textMuted: '#5E5866',
+  textFaint: '#7A7482',
+  verse: '#3E3A46',
+  primary: '#24305E',
+  onPrimary: '#FFFFFF',
+  accent: '#B5462A',
+  teal: '#2E8B8B',
+  gold: '#D9A93A',
+  border: '#E6DFD0',
+  heroFrom: '#34437A',
+  heroTo: '#17203F',
+  cardPinkFrom: '#F8E3DA',
+  cardPinkTo: '#F7EFE4',
+  cardTealFrom: '#E7EAF4',
+  cardTealTo: '#F4F1E9',
+  shadow: 'rgba(23,32,63,0.2)',
+};
+
+export const TB_DARK: Partial<Palette> = {
+  bg: '#111833',
+  bg2: '#17203F',
+  surface: '#1E2850',
+  surfaceAlt: '#1A2347',
+  chipBg: '#2C3A6E',
+  chipText: '#D5DCF2',
+  tabActiveBg: '#2C3A6E',
+  text: '#F5F1E8',
+  textMuted: '#B9B6C6',
+  textFaint: '#9C99AC',
+  verse: '#DAD6E4',
+  primary: '#4A5FA8',
+  onPrimary: '#FFFFFF',
+  accent: '#F07A55',
+  teal: '#4FB0B0',
+  gold: '#F0D28A',
+  border: 'rgba(255,255,255,0.12)',
+  heroFrom: '#34437A',
+  heroTo: '#0B1026',
+  cardPinkFrom: '#3A2630',
+  cardPinkTo: '#272436',
+  cardTealFrom: '#25305C',
+  cardTealTo: '#222A48',
+  shadow: 'rgba(0,0,0,0.5)',
+};
+
+/** Couleurs fixes des décorations du Nouvel An (feux d'artifice, confettis…). */
+export const TB = {
+  night: '#17203F',
+  deep: '#0B1026',
+  indigo: '#24305E',
+  indigo2: '#34437A',
+  gold: '#D9A93A',
+  champagne: '#F0D28A',
+  cream: '#FFF8E6',
+  coral: '#E0643E',
+  coralDark: '#B5462A',
+  sky: '#6FA8DC',
+  teal: '#2E8B8B',
+} as const;
+
 /** Accents proposés dans « Loko fototra » (réglages). */
 export const ACCENTS = ['#3A718C', '#5EA3A6', '#F0BEBE', '#C77F86', '#E7C86A'] as const;
 export type Accent = (typeof ACCENTS)[number];
