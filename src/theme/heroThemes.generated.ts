@@ -25,6 +25,10 @@ export type HeroTheme = {
   primary: string;
   accent: string;
   onPrimary: string;
+  /** 'noel' : image réservée à décembre. */
+  season?: 'noel';
+  /** Date ISO (YYYY-MM-DD) : l'image ne sert que ce jour-là. */
+  onlyOn?: string;
   light: HeroAmbianceTokens;
   dark: HeroAmbianceTokens;
 };
@@ -384,5 +388,16 @@ export const HERO_THEMES: Record<string, HeroTheme> = {
   },
 };
 
-export const HERO_KEYS: string[] = Object.keys(HERO_THEMES);
+/** Images habituelles (rotation toute l'année hors décembre). */
+export const HERO_KEYS: string[] = Object.keys(HERO_THEMES).filter((k) => !HERO_THEMES[k].season);
+/** Images de Noël en rotation pendant décembre (hors images datées). */
+export const NOEL_HERO_KEYS: string[] = Object.keys(HERO_THEMES).filter(
+  (k) => HERO_THEMES[k].season === 'noel' && !HERO_THEMES[k].onlyOn,
+);
+/** Images réservées à une date précise : date ISO → clé. */
+export const DATED_HERO_KEYS: Record<string, string> = Object.fromEntries(
+  Object.keys(HERO_THEMES)
+    .filter((k) => HERO_THEMES[k].onlyOn)
+    .map((k) => [HERO_THEMES[k].onlyOn as string, k]),
+);
 export const DEFAULT_HERO_KEY: string | null = HERO_KEYS[0] ?? null;

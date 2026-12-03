@@ -3,7 +3,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { useColorScheme } from 'react-native';
 
 import { Accent, DARK, LIGHT, onColorFor, Palette, ThemeName } from './colors';
-import { HERO_KEYS, HERO_THEMES } from './heroThemes.generated';
+import { DATED_HERO_KEYS, HERO_KEYS, HERO_THEMES, NOEL_HERO_KEYS } from './heroThemes.generated';
 
 type Mode = 'light' | 'dark' | 'system';
 
@@ -28,8 +28,19 @@ const STORAGE_KEY = 'mofonaina.prefs.v2';
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-/** Ambiance du jour : rotation déterministe d'une image par date. */
+/**
+ * Ambiance du jour, déterministe par date :
+ * 1. une image datée (nommée JJ-MM-AA dans le dossier Noël) ce jour-là précis ;
+ * 2. en décembre, une image de Noël (rotation d'un jour à l'autre) ;
+ * 3. sinon, rotation des images habituelles.
+ */
 function heroKeyForDate(d = new Date()): string | null {
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const dated = DATED_HERO_KEYS[iso];
+  if (dated) return dated;
+  if (d.getMonth() === 11 && NOEL_HERO_KEYS.length) {
+    return NOEL_HERO_KEYS[(d.getDate() - 1) % NOEL_HERO_KEYS.length];
+  }
   if (!HERO_KEYS.length) return null;
   const start = new Date(d.getFullYear(), 0, 0).getTime();
   const day = Math.floor((d.getTime() - start) / 86400000);

@@ -24,6 +24,9 @@ const jpeg = require('jpeg-js');
 
 const ROOT = path.resolve(__dirname, '..');
 const SRC_DIR = path.join(ROOT, 'assets', 'images', 'hero');
+// Images de Noël : sous-dossier « noel » (casse libre) de SRC_DIR. Utilisées en
+// décembre ; une image nommée JJ-MM-AA (ex. « 25-12-26.jpg ») ne sert QUE ce jour-là.
+const NOEL_DIR_NAME = 'noel';
 const OUT_IMG_DIR = path.join(ROOT, 'assets', 'hero');
 const OUT_TS = path.join(ROOT, 'src', 'theme', 'heroThemes.generated.ts');
 const APP_JSON = path.join(ROOT, 'app.json');
@@ -313,11 +316,22 @@ function main() {
   }
   fs.mkdirSync(OUT_IMG_DIR, { recursive: true });
 
-  const files = fs
+  const jpgs = (dir) =>
+    fs
+      .readdirSync(dir)
+      .filter((f) => /\.(jpe?g)$/i.test(f))
+      .sort();
+  const noelDirName = fs
     .readdirSync(SRC_DIR)
-    .filter((f) => /\.(jpe?g)$/i.test(f))
-    .sort();
-  if (!files.length) {
+    .find((f) => f.toLowerCase() === NOEL_DIR_NAME && fs.statSync(path.join(SRC_DIR, f)).isDirectory());
+  const noelDir = noelDirName ? path.join(SRC_DIR, noelDirName) : null;
+
+  // Images habituelles d'abord (la première donne la couleur du splash), puis Noël.
+  const jobs = [
+    ...jpgs(SRC_DIR).map((file) => ({ file, src: path.join(SRC_DIR, file), season: null })),
+    ...(noelDir ? jpgs(noelDir).map((file) => ({ file, src: path.join(noelDir, file), season: 'noel' })) : []),
+  ];
+  if (!jobs.length) {
     console.error('Aucune image .jpg dans assets/images/hero/');
     process.exit(1);
   }
@@ -327,11 +341,14 @@ function main() {
   const orphans = new Set(fs.readdirSync(OUT_IMG_DIR));
   let savedBytes = 0;
 
-  files.forEach((file, idx) => {
-    const src = path.join(SRC_DIR, file);
-    let slug = slugify(file) || `hero-${idx + 1}`;
+  jobs.forEach(({ file, src, season }, idx) => {
+    let slug = (season ? `${season}-` : '') + (slugify(file) || `hero-${idx + 1}`);
     while (usedSlugs.has(slug)) slug = `${slug}-${idx + 1}`;
     usedSlugs.add(slug);
+
+    // « JJ-MM-AA » → date ISO : l'image ne sert que ce jour-là.
+    const m = season ? file.match(/^(\d{2})-(\d{2})-(\d{2})(?!\d)/) : null;
+    const onlyOn = m ? `20${m[3]}-${m[2]}-${m[1]}` : null;
 
     try {
       const img = decode(src);
@@ -349,8 +366,9 @@ function main() {
       const blurBuf = encodeJpeg(downscale(img, BLUR_WIDTH), BLUR_QUALITY);
       const blur = `data:image/jpeg;base64,${Buffer.from(blurBuf).toString('base64')}`;
 
-      entries.push({ key: slug, label: titleFor(file), file: outName, blur, ...amb });
-      console.log(`✓ ${file}  →  ${amb.primary} / ${amb.accent}  (${(display.length / 1024) | 0} Ko)`);
+      entries.push({ key: slug, label: titleFor(file), file: outName, blur, season, onlyOn, ...amb });
+      const tag = season ? ` [${season}${onlyOn ? ` · seulement le ${onlyOn}` : ''}]` : '';
+      console.log(`✓ ${file}${tag}  →  ${amb.primary} / ${amb.accent}  (${(display.length / 1024) | 0} Ko)`);
     } catch (e) {
       console.warn(`✗ ${file} ignorée: ${e.message}`);
     }
@@ -364,7 +382,8 @@ function main() {
   }
 
   writeTs(entries);
-  if (entries[0]) patchSplash(entries[0]);
+  const firstRegular = entries.find((e) => !e.season);
+  if (firstRegular) patchSplash(firstRegular);
   console.log(
     `\n${entries.length} ambiances → src/theme/heroThemes.generated.ts` +
       `\n~${(savedBytes / 1024 / 1024).toFixed(1)} Mo économisés sur les copies.`,
@@ -401,7 +420,7 @@ function writeTs(entries) {
     blur: ${JSON.stringify(e.blur)},
     primary: '${e.primary}',
     accent: '${e.accent}',
-    onPrimary: '${e.onPrimary}',
+    onPrimary: '${e.onPrimary}',${e.season ? `\n    season: '${e.season}',` : ''}${e.onlyOn ? `\n    onlyOn: '${e.onlyOn}',` : ''}
     light: ${amb(e.light)},
     dark: ${amb(e.dark)},
   },`,
@@ -435,6 +454,10 @@ export type HeroTheme = {
   primary: string;
   accent: string;
   onPrimary: string;
+  /** 'noel' : image réservée à décembre. */
+  season?: 'noel';
+  /** Date ISO (YYYY-MM-DD) : l'image ne sert que ce jour-là. */
+  onlyOn?: string;
   light: HeroAmbianceTokens;
   dark: HeroAmbianceTokens;
 };
@@ -443,7 +466,18 @@ export const HERO_THEMES: Record<string, HeroTheme> = {
 ${body}
 };
 
-export const HERO_KEYS: string[] = Object.keys(HERO_THEMES);
+/** Images habituelles (rotation toute l'année hors décembre). */
+export const HERO_KEYS: string[] = Object.keys(HERO_THEMES).filter((k) => !HERO_THEMES[k].season);
+/** Images de Noël en rotation pendant décembre (hors images datées). */
+export const NOEL_HERO_KEYS: string[] = Object.keys(HERO_THEMES).filter(
+  (k) => HERO_THEMES[k].season === 'noel' && !HERO_THEMES[k].onlyOn,
+);
+/** Images réservées à une date précise : date ISO → clé. */
+export const DATED_HERO_KEYS: Record<string, string> = Object.fromEntries(
+  Object.keys(HERO_THEMES)
+    .filter((k) => HERO_THEMES[k].onlyOn)
+    .map((k) => [HERO_THEMES[k].onlyOn as string, k]),
+);
 export const DEFAULT_HERO_KEY: string | null = HERO_KEYS[0] ?? null;
 `;
 

@@ -149,6 +149,11 @@ Le script `scripts/extract-hero-palettes.js` :
 6. met la **couleur du splash** (`app.json`) sur l'ambiance par défaut ;
 7. écrit le tout dans `src/theme/heroThemes.generated.ts` (⚠️ auto-généré).
 
+**Images de Noël** : déposer les `.jpg` dans `assets/images/hero/noel/` (casse
+libre), puis `npm run hero:palettes`. Elles remplacent la rotation habituelle
+pendant tout le mois de **décembre**. Une image nommée `JJ-MM-AA` (ex.
+`25-12-26.jpg`) ne sort **que ce jour-là** (ici le 25/12/2026).
+
 Au runtime, `ThemeProvider` lit ce fichier :
 
 - **Ambiance 100 % automatique** : une image par jour, rotation déterministe par
