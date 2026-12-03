@@ -64,6 +64,8 @@ const T: Record<string, Entry> = {
   search_hymn_ph: { mg: 'Hitady laharana na lohateny…', fr: 'Numéro ou titre…', en: 'Number or title…' },
   recently_opened: { mg: 'NOSOKAFANA FARANY', fr: 'OUVERT RÉCEMMENT', en: 'RECENTLY OPENED' },
   song_suggestion: { mg: 'HIRA ATOLOTRA', fr: 'PROPOSITION DE CHANT', en: 'SONG SUGGESTION' },
+  psalm_suggestion: { mg: 'SALAMO ATOLOTRA', fr: 'PSAUME DU JOUR', en: 'PSALM OF THE DAY' },
+  verses_lc: { mg: 'andininy', fr: 'versets', en: 'verses' },
   see_all: { mg: 'Hijery rehetra', fr: 'Tout voir', en: 'See all' },
   protestant: { mg: 'PROTESTANTA', fr: 'PROTESTANT', en: 'PROTESTANT' },
   catholic: { mg: 'KATOLIKA', fr: 'CATHOLIQUE', en: 'CATHOLIC' },

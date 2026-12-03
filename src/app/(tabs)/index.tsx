@@ -8,6 +8,7 @@ import { Screen } from '@/components/Screen';
 import { getReading } from '@/data/bible';
 import { getHymn, hymnRef, stanzaPreview, suggestHymns, type HymnSuggestion } from '@/data/fihirana';
 import { getMofonainaForDate } from '@/data/mofonaina';
+import { getDailyPsalm, PSALM_BOOK } from '@/data/salamo';
 import { birthdayMessage, birthdaysOn } from '@/lib/birthdays';
 import { useDailyTitle } from '@/lib/dailyTitle';
 import { useI18n } from '@/lib/i18n';
@@ -34,6 +35,7 @@ export default function AndroanyScreen() {
   const excerpt = reading?.verses[0]?.text ? `« ${reading.verses[0].text} »` : '';
 
   const suggestions = suggestHymns();
+  const psalm = getDailyPsalm();
 
   const openReading = () => router.push({ pathname: '/mofonaina', params: { date: entry.date } });
 
@@ -126,6 +128,37 @@ export default function AndroanyScreen() {
             <Icon name="arrow-right" size={18} color={theme.onPrimary} strokeWidth={2.2} />
           </Pressable>
         </View>
+
+        {/* Salamo atolotra : un Psaume par jour, les 150 sans répétition par cycle */}
+        <View style={styles.suggHead}>
+          <View style={[styles.suggHeadDot, { backgroundColor: theme.primary }]}>
+            <Icon name="book" size={13} color={theme.onPrimary} strokeWidth={2} />
+          </View>
+          <Text style={[styles.suggLabel, { color: theme.primary }]}>{t('psalm_suggestion')}</Text>
+        </View>
+        <Pressable
+          onPress={() => router.push({ pathname: '/reading', params: { book: PSALM_BOOK, chapter: String(psalm.chapter) } })}
+          style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1 }]}
+        >
+          <View style={[styles.suggCard, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'md')]}>
+            <View style={[styles.suggBadge, { backgroundColor: theme.primary }]}>
+              <Text style={[styles.suggBadgeText, { color: theme.onPrimary }]}>
+                {psalm.verseCount} {t('verses_lc')}
+              </Text>
+            </View>
+            <Text style={[styles.suggTitle, { color: theme.text }]} numberOfLines={1}>
+              Salamo {psalm.chapter}
+            </Text>
+            {psalm.preview ? (
+              <Text style={[styles.suggPreview, { color: theme.verse }]} numberOfLines={2}>
+                « {psalm.preview} »
+              </Text>
+            ) : null}
+            <View style={[styles.suggPlay, { backgroundColor: theme.primary }, cardShadow(theme.primary, 'md')]}>
+              <Icon name="arrow-right" size={18} color={theme.onPrimary} strokeWidth={2.2} />
+            </View>
+          </View>
+        </Pressable>
 
         {/* Proposition de chant du jour (protestant + catholique) */}
         {(suggestions.protestanta || suggestions.katolika) && (
