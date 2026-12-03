@@ -37,7 +37,7 @@ type TabBarProps = {
  * déclenche une LayoutAnimation native (légère, pas de lib d'animation dédiée).
  */
 export function TabBar({ state, navigation }: TabBarProps) {
-  const { theme, season } = useTheme();
+  const { theme, season, scheme } = useTheme();
   const noel = season === 'noel';
   const tb = season === 'taombaovao';
   const { width } = useWindowDimensions();
@@ -60,6 +60,8 @@ export function TabBar({ state, navigation }: TabBarProps) {
           backgroundColor: theme.surface,
           borderColor: theme.border,
           paddingBottom: bottomGap,
+          // Noël : un peu plus d'air en haut pour les ampoules suspendues.
+          ...(noel ? { paddingTop: 26 } : null),
           ...cardShadow(theme.shadow, 'md'),
         },
       ]}
@@ -67,7 +69,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
       {/* Noël : un feston par bouton ; celui de l'onglet choisi s'allume */}
       {noel && orderedSpans.length === visible.length && (
         <View pointerEvents="none" style={styles.garland}>
-          <TabGarland width={barW || width} spans={orderedSpans} active={activeVisible} />
+          <TabGarland width={barW || width} spans={orderedSpans} active={activeVisible} dark={scheme === 'dark'} />
         </View>
       )}
       {/* Taom-baovao : confettis le long du bord supérieur */}
@@ -146,7 +148,7 @@ const styles = StyleSheet.create({
   },
   item: { alignItems: 'center', justifyContent: 'center' },
   beads: { position: 'absolute', left: 30, top: -2 },
-  garland: { position: 'absolute', left: 0, top: -2 },
+  garland: { position: 'absolute', left: 0, top: -4 },
   // La pilule garde un backgroundColor en permanence ('transparent' au repos).
   // Sans lui, Android n'a pas de drawable de fond au montage : la couleur ajoutee
   // plus tard, quand l'onglet devient actif, arrivait sur un drawable neuf sans

@@ -5,7 +5,7 @@
  */
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Animated, Easing, Platform, StyleProp, View, ViewStyle } from 'react-native';
-import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Line, Path, Polygon, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { NOEL } from '@/theme/colors';
 
@@ -125,7 +125,7 @@ function TreeShape({ x, y, w, color }: { x: number; y: number; w: number; color:
 
 // ───────────────────────────── compositions ─────────────────────────────
 
-const BULB_COLORS = [NOEL.gold, NOEL.red, NOEL.green, NOEL.blue];
+const BULB_COLORS: string[] = [NOEL.gold, NOEL.red, NOEL.green, NOEL.blue];
 
 /** Guirlande lumineuse sur toute la largeur (sapin + ampoules colorées). */
 export function Garland({ width, style }: { width: number } & Pos) {
@@ -196,34 +196,101 @@ export function BeadGarland({ width, style }: { width: number } & Pos) {
 /** Position d'un bouton de la barre d'onglets (en px, depuis le bord gauche de la barre). */
 export type TabSpan = { x: number; width: number };
 
-const SWAG_DIP = 12;
-const BEADS_T = [0.2, 0.5, 0.8];
+/** Hauteur totale de la guirlande d'onglets (fil + ampoules + halo). */
+export const TAB_GARLAND_H = 40;
+const WIRE_TOP = 6; // hauteur du fil aux points d'attache
+const WIRE_DIP = 9; // creux du feston
+const BULB_T = [0.22, 0.5, 0.78];
+const GLOW_COLORS: Record<string, string> = {
+  [NOEL.gold]: '#FFD45C',
+  [NOEL.red]: '#FF4D5E',
+  [NOEL.green]: '#4FD18B',
+  [NOEL.blue]: '#6DB8FF',
+};
 
-function swagPoint(x0: number, x1: number, t: number) {
-  // Point de la courbe Q (x0,2) → (milieu, 2+2·creux) → (x1,2), au paramètre t.
-  const cx = (x0 + x1) / 2;
-  const cy = 2 + SWAG_DIP * 2;
-  const u = 1 - t;
-  return { x: u * u * x0 + 2 * u * t * cx + t * t * x1, y: u * u * 2 + 2 * u * t * cy + t * t * 2 };
+/**
+ * Vague du fil sur un feston : deux demi-courbes à tangentes horizontales,
+ * pour que les festons s'enchaînent sans angle.
+ */
+function swagPath(x0: number, x1: number) {
+  const w = x1 - x0;
+  const m = (x0 + x1) / 2;
+  const lo = WIRE_TOP + WIRE_DIP;
+  return `M${x0} ${WIRE_TOP} C${x0 + w * 0.22} ${WIRE_TOP} ${m - w * 0.22} ${lo} ${m} ${lo} C${m + w * 0.22} ${lo} ${x1 - w * 0.22} ${WIRE_TOP} ${x1} ${WIRE_TOP}`;
+}
+
+/** Hauteur du fil à l'abscisse relative t (0 → 1) d'un feston (approximation en cosinus, fidèle à la courbe). */
+function wireY(t: number) {
+  return WIRE_TOP + (WIRE_DIP * (1 - Math.cos(2 * Math.PI * t))) / 2;
+}
+
+type Bulb = { x: number; y: number; c: string; tilt: number };
+
+/** Dégradés des halos (à placer dans chaque <Svg> qui les utilise : obligatoire en natif). */
+function GlowDefs() {
+  return (
+    <Defs>
+      {BULB_COLORS.map((c, i) => (
+        <RadialGradient key={c} id={`tg-glow-${i}`} cx="50%" cy="50%" rx="50%" ry="50%">
+          <Stop offset="0" stopColor={GLOW_COLORS[c] ?? c} stopOpacity={0.9} />
+          <Stop offset="0.45" stopColor={GLOW_COLORS[c] ?? c} stopOpacity={0.42} />
+          <Stop offset="1" stopColor={GLOW_COLORS[c] ?? c} stopOpacity={0} />
+        </RadialGradient>
+      ))}
+    </Defs>
+  );
+}
+
+function BulbShape({ b, lit, offGlass }: { b: Bulb; lit: boolean; offGlass: string }) {
+  return (
+    <G transform={`rotate(${b.tilt} ${b.x} ${b.y})`}>
+      {/* culot */}
+      <Rect x={b.x - 2.2} y={b.y - 1} width={4.4} height={4} rx={1} fill="#3E3A33" />
+      {/* verre : éteint = verre terne teinté, allumé = couleur vive */}
+      <Ellipse cx={b.x} cy={b.y + 8} rx={4.2} ry={5.8} fill={lit ? GLOW_COLORS[b.c] ?? b.c : offGlass} />
+      {!lit && <Ellipse cx={b.x} cy={b.y + 8} rx={4.2} ry={5.8} fill={b.c} opacity={0.24} />}
+      <Ellipse cx={b.x - 1.4} cy={b.y + 6} rx={1.2} ry={2} fill="#FFFFFF" opacity={lit ? 0.95 : 0.4} />
+    </G>
+  );
 }
 
 /**
  * Guirlande de la barre d'onglets : un feston au-dessus de chaque bouton.
- * Les ampoules du feston de l'onglet choisi s'allument (halo qui scintille),
- * celles des autres restent éteintes.
+ * Les ampoules du feston de l'onglet choisi s'allument (halo, lueur sur la
+ * barre, scintillement en alternance) ; les autres restent éteintes.
  */
-export function TabGarland({ width, spans, active }: { width: number; spans: TabSpan[]; active: number }) {
+export function TabGarland({
+  width,
+  spans,
+  active,
+  dark = false,
+}: {
+  width: number;
+  spans: TabSpan[];
+  active: number;
+  dark?: boolean;
+}) {
   const [glow] = useState(() => new Animated.Value(1));
+  const [on] = useState(() => new Animated.Value(0));
+  const native = Platform.OS !== 'web';
+
+  // Scintillement continu : deux groupes d'ampoules en opposition de phase.
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(glow, { toValue: 0.55, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' }),
-        Animated.timing(glow, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' }),
+        Animated.timing(glow, { toValue: 0, duration: 1100, easing: Easing.inOut(Easing.sin), useNativeDriver: native }),
+        Animated.timing(glow, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.sin), useNativeDriver: native }),
       ]),
     );
     loop.start();
     return () => loop.stop();
-  }, [glow]);
+  }, [glow, native]);
+
+  // Changement d'onglet : les nouvelles ampoules s'allument en fondu.
+  useEffect(() => {
+    on.setValue(0);
+    Animated.timing(on, { toValue: 1, duration: 380, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
+  }, [active, on, native]);
 
   if (!useCanDraw(width) || !spans.length) return null;
 
@@ -231,40 +298,89 @@ export function TabGarland({ width, spans, active }: { width: number; spans: Tab
   const bounds = spans.map((sp, i) => {
     const prev = spans[i - 1];
     const next = spans[i + 1];
-    const x0 = prev ? (prev.x + prev.width + sp.x) / 2 : sp.x - 6;
-    const x1 = next ? (sp.x + sp.width + next.x) / 2 : sp.x + sp.width + 6;
+    const x0 = prev ? (prev.x + prev.width + sp.x) / 2 : Math.max(2, sp.x - 10);
+    const x1 = next ? (sp.x + sp.width + next.x) / 2 : Math.min(width - 2, sp.x + sp.width + 10);
     return { x0, x1 };
   });
-  const d = bounds.map(({ x0, x1 }) => `M${x0} 2 Q${(x0 + x1) / 2} ${2 + SWAG_DIP * 2} ${x1} 2`).join(' ');
-  const bulbs = bounds.map(({ x0, x1 }, i) =>
-    BEADS_T.map((t, k) => ({ ...swagPoint(x0, x1, t), c: BULB_COLORS[(i * 3 + k) % BULB_COLORS.length] })),
+  const wire = bounds.map(({ x0, x1 }) => swagPath(x0, x1)).join(' ');
+  const bulbs: Bulb[][] = bounds.map(({ x0, x1 }, i) =>
+    BULB_T.map((t, k) => ({
+      x: x0 + (x1 - x0) * t,
+      y: wireY(t),
+      c: BULB_COLORS[(i * 3 + k) % BULB_COLORS.length],
+      tilt: k === 0 ? 14 : k === 2 ? -14 : 0,
+    })),
   );
   const lit = bulbs[active] ?? [];
-  const H = 22;
+  const activeBounds = bounds[active];
+  const offGlass = dark ? '#43524B' : '#DDD6CA';
+  const H = TAB_GARLAND_H;
+  const twinkleA = Animated.multiply(on, glow.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }));
+  const twinkleB = Animated.multiply(on, glow.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55] }));
+
+  const halo = (b: Bulb, k: number) => (
+    <G key={k} transform={`rotate(${b.tilt} ${b.x} ${b.y})`}>
+      <Circle cx={b.x} cy={b.y + 8} r={17} fill={`url(#tg-glow-${BULB_COLORS.indexOf(b.c)})`} />
+    </G>
+  );
 
   return (
     <View pointerEvents="none" style={{ width, height: H }} {...hidden}>
+      {/* Lueur douce sur la barre, sous le feston allumé */}
+      {activeBounds && (
+        <Animated.View style={{ position: 'absolute', left: 0, top: 0, opacity: on }}>
+          <Svg width={width} height={H}>
+            <Defs>
+              <RadialGradient id="tg-pool" cx="50%" cy="50%" rx="50%" ry="50%">
+                <Stop offset="0" stopColor="#FFD45C" stopOpacity={dark ? 0.28 : 0.38} />
+                <Stop offset="1" stopColor="#FFD45C" stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            <Ellipse
+              cx={(activeBounds.x0 + activeBounds.x1) / 2}
+              cy={WIRE_TOP + WIRE_DIP + 10}
+              rx={(activeBounds.x1 - activeBounds.x0) * 0.55}
+              ry={16}
+              fill="url(#tg-pool)"
+            />
+          </Svg>
+        </Animated.View>
+      )}
+
+      {/* Fil (deux brins torsadés) et ampoules éteintes */}
       <Svg width={width} height={H} style={{ position: 'absolute', left: 0, top: 0 }}>
-        <Path d={d} fill="none" stroke={NOEL.pine} strokeWidth={2} />
-        {bulbs.map((row, i) =>
-          row.map((b, k) => (
-            <G key={`${i}-${k}`}>
-              <Rect x={b.x - 1.6} y={b.y - 4.6} width={3.2} height={2.6} rx={0.6} fill="#4A4A40" />
-              {/* Ampoule éteinte : couleur ternie */}
-              <Circle cx={b.x} cy={b.y} r={3.2} fill={b.c} opacity={i === active ? 1 : 0.35} />
-            </G>
-          )),
-        )}
+        <Path d={wire} fill="none" stroke={NOEL.pine} strokeWidth={2.6} strokeLinecap="round" />
+        <Path d={wire} fill="none" stroke={NOEL.pine2} strokeWidth={1.2} strokeDasharray="3 4" strokeLinecap="round" />
+        {bulbs.map((row, i) => (i === active ? null : row.map((b, k) => <BulbShape key={`${i}-${k}`} b={b} lit={false} offGlass={offGlass} />)))}
       </Svg>
-      {/* Halo des ampoules allumées, qui scintille doucement */}
-      <Animated.View style={{ position: 'absolute', left: 0, top: 0, opacity: glow }}>
+
+      {/* Ampoules allumées : halos qui scintillent en alternance, puis les ampoules vives */}
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, opacity: twinkleA }}>
+        <Svg width={width} height={H}>
+          <GlowDefs />
+          {lit.filter((_, k) => k !== 1).map(halo)}
+        </Svg>
+      </Animated.View>
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, opacity: twinkleB }}>
+        <Svg width={width} height={H}>
+          <GlowDefs />
+          {lit.filter((_, k) => k === 1).map(halo)}
+        </Svg>
+      </Animated.View>
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, opacity: on }}>
         <Svg width={width} height={H}>
           {lit.map((b, k) => (
-            <G key={k}>
-              <Circle cx={b.x} cy={b.y} r={7} fill={b.c} opacity={0.28} />
-              <Circle cx={b.x} cy={b.y} r={4.6} fill={b.c} opacity={0.45} />
-              <Circle cx={b.x - 1} cy={b.y - 1} r={1.2} fill="#FFFFFF" opacity={0.9} />
-            </G>
+            <BulbShape key={k} b={b} lit offGlass={offGlass} />
+          ))}
+        </Svg>
+      </Animated.View>
+      {/* Pendant le fondu, les ampoules éteintes du feston actif restent dessous */}
+      <Animated.View
+        style={{ position: 'absolute', left: 0, top: 0, opacity: on.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }}
+      >
+        <Svg width={width} height={H}>
+          {lit.map((b, k) => (
+            <BulbShape key={k} b={b} lit={false} offGlass={offGlass} />
           ))}
         </Svg>
       </Animated.View>
