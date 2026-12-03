@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * extract-hero-palettes.js
  * ------------------------------------------------------------------

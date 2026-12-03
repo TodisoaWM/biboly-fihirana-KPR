@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * build-fihirana.js — fusionne les deux sources Fihirana (usage privé/familial)
  * en un bundle compact pour l'app : src/data/fihirana.data.json
