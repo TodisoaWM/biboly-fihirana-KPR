@@ -2,6 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { CardEdge } from '@/components/CardEdge';
 import { Icon } from '@/components/Icon';
 import { Bauble, CandyStripe, HangingBaubles, Holly, SnowLayer, Star } from '@/components/noel/Decor';
 import { ConfettiLayer, ConfettiStripe, Curl, Firework, Spark } from '@/components/taombaovao/Decor';
@@ -28,6 +29,7 @@ function CollectionCard({ name, count, accent, k }: { name: string; count: numbe
   const { theme, decorSeason } = useTheme();
   const noel = decorSeason === 'noel';
   const tb = decorSeason === 'taombaovao';
+  const { width: winW } = useWindowDimensions();
   const { t } = useI18n();
   const router = useRouter();
 
@@ -41,14 +43,14 @@ function CollectionCard({ name, count, accent, k }: { name: string; count: numbe
       ]}
     >
       {noel && (
-        <View style={styles.collStripe} pointerEvents="none">
-          <CandyStripe width={420} height={5} colors={[accent, '#FFFFFF']} />
-        </View>
+        <CardEdge radius={16} height={5}>
+          <CandyStripe width={winW} height={5} colors={[accent, '#FFFFFF']} />
+        </CardEdge>
       )}
       {tb && (
-        <View style={styles.collStripe} pointerEvents="none">
-          <ConfettiStripe width={420} height={5} colors={[accent, TB.gold]} />
-        </View>
+        <CardEdge radius={16} height={5}>
+          <ConfettiStripe width={winW} height={5} colors={[accent, TB.gold]} />
+        </CardEdge>
       )}
       <View style={[styles.collIcon, { backgroundColor: accent }]}>
         <Icon name="music" size={18} color={theme.onPrimary} strokeWidth={1.9} />
@@ -327,7 +329,6 @@ const styles = StyleSheet.create({
   },
   chipText: { color: '#FFF8E6', fontFamily: FONTS.sansBold, fontSize: 12.5 },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  collStripe: { position: 'absolute', left: 0, right: 0, top: 0, height: 5, overflow: 'hidden', borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   coll: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -2,6 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { CardEdge } from '@/components/CardEdge';
 import { Icon } from '@/components/Icon';
 import { ImageSlot } from '@/components/ImageSlot';
 import { AdventCard } from '@/components/noel/AdventCard';
@@ -233,14 +234,14 @@ export default function AndroanyScreen() {
         {/* Carte Mofon'aina du jour */}
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'lg')]}>
           {noelDeco && (
-            <View style={styles.cardStripe} pointerEvents="none">
+            <CardEdge radius={RADII.xl} height={6}>
               <CandyStripe width={winW} height={6} />
-            </View>
+            </CardEdge>
           )}
           {tbDeco && (
-            <View style={styles.cardStripe} pointerEvents="none">
+            <CardEdge radius={RADII.xl} height={6}>
               <ConfettiStripe width={winW} height={6} />
-            </View>
+            </CardEdge>
           )}
           <View style={styles.cardTop}>
             <Text style={[styles.cardLabel, { color: theme.textFaint }]}>{t('today_label')}</Text>
@@ -347,14 +348,14 @@ export default function AndroanyScreen() {
             {/* Un seul cadre ; chaque chant garde son bloc coloré (protestant / catholique). */}
             <View style={[styles.suggGroup, (noelDeco || tbDeco) && { paddingTop: 14 }, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'md')]}>
               {noelDeco && (
-                <View style={styles.cardStripe} pointerEvents="none">
+                <CardEdge radius={RADII.xl} height={6}>
                   <CandyStripe width={winW} height={6} colors={[NOEL.pine, '#FFFFFF', NOEL.cranberry, '#FFFFFF']} />
-                </View>
+                </CardEdge>
               )}
               {tbDeco && (
-                <View style={styles.cardStripe} pointerEvents="none">
+                <CardEdge radius={RADII.xl} height={6}>
                   <ConfettiStripe width={winW} height={6} colors={[TB.indigo, TB.gold]} />
-                </View>
+                </CardEdge>
               )}
               {([suggestions.protestanta, suggestions.katolika].filter(Boolean) as HymnSuggestion[]).map((sg) => {
                 const hymn = getHymn(sg.id);
@@ -567,16 +568,6 @@ const styles = StyleSheet.create({
   },
   adventLabel: { fontFamily: FONTS.sansExtra, fontSize: 11, letterSpacing: 1.2 },
   adventWeek: { fontFamily: FONTS.sansBold, fontSize: 13.5, marginTop: 2 },
-  cardStripe: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    height: 6,
-    overflow: 'hidden',
-    borderTopLeftRadius: RADII.xl,
-    borderTopRightRadius: RADII.xl,
-  },
   cardHolly: { position: 'absolute', right: -10, top: -16 },
   cardBaubles: { position: 'absolute', right: 58, top: 4 },
   ribbon: { position: 'absolute', top: 0, bottom: 0, right: 74, width: 12, opacity: 0.9 },
