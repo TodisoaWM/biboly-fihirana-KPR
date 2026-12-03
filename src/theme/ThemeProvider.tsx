@@ -4,7 +4,21 @@ import { useColorScheme } from 'react-native';
 
 import { seasonForDate, type Season } from '@/lib/season';
 
-import { Accent, DARK, LIGHT, NOEL_DARK, NOEL_LIGHT, onColorFor, Palette, TB_DARK, TB_LIGHT, ThemeName } from './colors';
+import {
+  Accent,
+  DARK,
+  GLASS_DARK,
+  GLASS_LIGHT,
+  LIGHT,
+  type Look,
+  NOEL_DARK,
+  NOEL_LIGHT,
+  onColorFor,
+  Palette,
+  TB_DARK,
+  TB_LIGHT,
+  ThemeName,
+} from './colors';
 import { DATED_HERO_KEYS, HERO_KEYS, HERO_THEMES, NOEL_HERO_KEYS } from './heroThemes.generated';
 
 type Mode = 'light' | 'dark' | 'system';
@@ -16,6 +30,8 @@ type ThemeContextValue = {
   /** Override manuel de la couleur primaire (« Loko fototra »). null = suit l'image. */
   accentOverride: Accent | null;
   fontScale: number;
+  /** Style choisi dans les réglages : classique ou verre givré. */
+  look: Look;
   /** Ambiance du jour (automatique, non modifiable par l'utilisateur). */
   heroKey: string | null;
   heroImage: number | null;
@@ -26,6 +42,7 @@ type ThemeContextValue = {
   setMode: (m: Mode) => void;
   setAccentOverride: (a: Accent | null) => void;
   setFontScale: (s: number) => void;
+  setLook: (l: Look) => void;
 };
 
 const STORAGE_KEY = 'mofonaina.prefs.v2';
@@ -56,6 +73,7 @@ function buildTheme(
   heroKey: string | null,
   accentOverride: Accent | null,
   season: Season | null,
+  look: Look,
 ): Palette {
   const base = scheme === 'dark' ? DARK : LIGHT;
   const hero = heroKey ? HERO_THEMES[heroKey] : null;
@@ -71,6 +89,10 @@ function buildTheme(
   } else if (season === 'taombaovao') {
     out = { ...out, ...(scheme === 'dark' ? TB_DARK : TB_LIGHT) };
   }
+  // Verre givré : surfaces translucides, par-dessus la palette (saison comprise).
+  if (look === 'glass') {
+    out = { ...out, ...(scheme === 'dark' ? GLASS_DARK : GLASS_LIGHT) };
+  }
   if (accentOverride) {
     out = { ...out, primary: accentOverride, onPrimary: onColorFor(accentOverride) };
   }
@@ -82,6 +104,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<Mode>('light');
   const [accentOverride, setAccentState] = useState<Accent | null>(null);
   const [fontScale, setFontScaleState] = useState(1);
+  const [look, setLookState] = useState<Look>('normal');
   // L'image héro n'est plus choisie par l'utilisateur : elle change chaque jour.
   const [heroKey, setHeroKey] = useState<string | null>(() => heroKeyForDate());
   const [season, setSeason] = useState<Season | null>(() => seasonForDate());
@@ -95,6 +118,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           if (p.mode) setModeState(p.mode);
           if (p.accentOverride !== undefined) setAccentState(p.accentOverride);
           if (typeof p.fontScale === 'number') setFontScaleState(p.fontScale);
+          if (p.look === 'glass' || p.look === 'normal') setLookState(p.look);
         }
       } catch {
         // ignore
@@ -112,10 +136,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(id);
   }, []);
 
-  const persist = (next: Partial<{ mode: Mode; accentOverride: Accent | null; fontScale: number }>) => {
+  const persist = (next: Partial<{ mode: Mode; accentOverride: Accent | null; fontScale: number; look: Look }>) => {
     AsyncStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ mode, accentOverride, fontScale, ...next }),
+      JSON.stringify({ mode, accentOverride, fontScale, look, ...next }),
     ).catch(() => {});
   };
 
@@ -131,12 +155,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setFontScaleState(s);
     persist({ fontScale: s });
   };
+  const setLook = (l: Look) => {
+    setLookState(l);
+    persist({ look: l });
+  };
 
   const scheme: ThemeName = mode === 'system' ? (system === 'dark' ? 'dark' : 'light') : mode;
 
   const theme = useMemo(
-    () => buildTheme(scheme, heroKey, accentOverride, season),
-    [scheme, heroKey, accentOverride, season],
+    () => buildTheme(scheme, heroKey, accentOverride, season, look),
+    [scheme, heroKey, accentOverride, season, look],
   );
 
   const hero = heroKey ? HERO_THEMES[heroKey] : null;
@@ -148,6 +176,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       mode,
       accentOverride,
       fontScale,
+      look,
       heroKey,
       heroImage: hero ? hero.image : null,
       heroBlur: hero ? hero.blur : undefined,
@@ -156,9 +185,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setMode,
       setAccentOverride,
       setFontScale,
+      setLook,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, scheme, mode, accentOverride, fontScale, heroKey, season],
+    [theme, scheme, mode, accentOverride, fontScale, look, heroKey, season],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

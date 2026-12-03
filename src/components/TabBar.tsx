@@ -37,7 +37,7 @@ type TabBarProps = {
  * déclenche une LayoutAnimation native (légère, pas de lib d'animation dédiée).
  */
 export function TabBar({ state, navigation }: TabBarProps) {
-  const { theme, season, scheme } = useTheme();
+  const { theme, season, scheme, look } = useTheme();
   const noel = season === 'noel';
   const tb = season === 'taombaovao';
   const { width } = useWindowDimensions();
@@ -57,7 +57,8 @@ export function TabBar({ state, navigation }: TabBarProps) {
       style={[
         styles.bar,
         {
-          backgroundColor: theme.surface,
+          // Verre givré : barre plus opaque que les cartes, pour rester lisible au-dessus du contenu.
+          backgroundColor: look === 'glass' ? (scheme === 'dark' ? 'rgba(24,30,42,0.82)' : 'rgba(255,255,255,0.8)') : theme.surface,
           borderColor: theme.border,
           paddingBottom: bottomGap,
           // Noël : un peu plus d'air en haut pour les ampoules suspendues.

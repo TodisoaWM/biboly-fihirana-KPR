@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
@@ -23,7 +24,7 @@ import { languageName, useI18n } from '@/lib/i18n';
 import { sendTestNotification } from '@/lib/notifications';
 import { useProfile } from '@/lib/profile';
 import { useToast } from '@/lib/toast';
-import { ACCENTS, FONTS, HEADER, SPACING } from '@/theme/colors';
+import { ACCENTS, FONTS, HEADER, type Look, SPACING, withAlpha } from '@/theme/colors';
 import { cardShadow } from '@/theme/elevation';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -90,6 +91,73 @@ function FontSlider() {
       <Text style={[styles.preview, { color: theme.verse, fontSize: 15 * fontScale }]}>
         « Ny teninao no jiro ho an&apos;ny tongotro… »
       </Text>
+    </View>
+  );
+}
+
+/** Choix du style : deux vignettes avec un aperçu miniature (carte pleine / carte en verre). */
+function LookPicker() {
+  const { theme, look, setLook, heroImage } = useTheme();
+  const { t } = useI18n();
+  const options: { key: Look; label: string }[] = [
+    { key: 'normal', label: t('look_normal') },
+    { key: 'glass', label: t('look_glass') },
+  ];
+  return (
+    <View style={styles.lookRow}>
+      {options.map((o) => {
+        const selected = look === o.key;
+        const glass = o.key === 'glass';
+        return (
+          <Pressable
+            key={o.key}
+            onPress={() => setLook(o.key)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={o.label}
+            style={({ pressed }) => [
+              styles.lookTile,
+              { borderColor: selected ? theme.primary : theme.border, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            {/* Aperçu */}
+            <View style={styles.lookPreview}>
+              {glass ? (
+                <>
+                  {heroImage ? (
+                    <Image source={heroImage} blurRadius={14} contentFit="cover" style={StyleSheet.absoluteFill} />
+                  ) : (
+                    <LinearGradient colors={[theme.primary, theme.accent]} style={StyleSheet.absoluteFill} />
+                  )}
+                  <View style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(theme.bg, 0.25) }]} />
+                </>
+              ) : (
+                <LinearGradient colors={[theme.bg, theme.bg2]} style={StyleSheet.absoluteFill} />
+              )}
+              <View
+                style={[
+                  styles.lookCard,
+                  glass
+                    ? { backgroundColor: 'rgba(255,255,255,0.55)', borderColor: 'rgba(255,255,255,0.85)' }
+                    : { backgroundColor: '#FFFFFF', borderColor: 'rgba(0,0,0,0.06)' },
+                ]}
+              >
+                <View style={[styles.lookLine, { width: '70%', backgroundColor: glass ? 'rgba(30,30,30,0.55)' : theme.text }]} />
+                <View style={[styles.lookLine, { width: '45%', backgroundColor: glass ? 'rgba(30,30,30,0.3)' : theme.textFaint }]} />
+                <View style={[styles.lookBtn, { backgroundColor: theme.primary }]} />
+              </View>
+            </View>
+            <View style={styles.lookLabelRow}>
+              <View style={[styles.radio, { borderColor: selected ? theme.primary : theme.textFaint }]}>
+                {selected && <View style={[styles.radioDot, { backgroundColor: theme.primary }]} />}
+              </View>
+              <Text style={[styles.lookLabel, { color: theme.text }]} numberOfLines={1}>
+                {o.label}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -186,6 +254,11 @@ export default function SettingsScreen() {
               <Text style={[styles.modeText, { color: scheme === 'dark' ? theme.onPrimary : theme.textMuted }]}>{t('dark')}</Text>
             </Pressable>
           </View>
+
+          <View style={[styles.divider, { backgroundColor: theme.border }]} />
+
+          <Text style={[styles.cardTitle, { color: theme.text }]}>{t('look_title')}</Text>
+          <LookPicker />
 
           <View style={[styles.divider, { backgroundColor: theme.border }]} />
 
@@ -298,6 +371,16 @@ function swatchRing(color: string): any {
 }
 
 const styles = StyleSheet.create({
+  lookRow: { flexDirection: 'row', gap: 12, marginTop: 12 },
+  lookTile: { flex: 1, borderRadius: 18, borderWidth: 2, padding: 6 },
+  lookPreview: { height: 92, borderRadius: 13, overflow: 'hidden', justifyContent: 'center', padding: 12 },
+  lookCard: { borderRadius: 10, borderWidth: 1, padding: 9, gap: 5 },
+  lookLine: { height: 5, borderRadius: 3 },
+  lookBtn: { height: 10, borderRadius: 5, marginTop: 3 },
+  lookLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 4, paddingTop: 8, paddingBottom: 3 },
+  radio: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 7, height: 7, borderRadius: 4 },
+  lookLabel: { fontFamily: FONTS.sansBold, fontSize: 13, flexShrink: 1 },
   header: {
     paddingHorizontal: 22,
     paddingTop: 6,

@@ -8,7 +8,6 @@ import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native
 import Svg, { Defs, Ellipse, G, LinearGradient as SvgLinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { useI18n } from '@/lib/i18n';
-import { adventSunday } from '@/lib/season';
 import { FONTS, NOEL, RADII } from '@/theme/colors';
 
 const hidden = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const };
@@ -117,7 +116,7 @@ function Candles({ lit }: { lit: number }) {
 }
 
 export function AdventCard({ week }: { week: number }) {
-  const { t, dayLabel } = useI18n();
+  const { t } = useI18n();
   const year = new Date().getFullYear();
   // « Herinandro voalohany · Fanantenana » → ordinal + thème de la semaine.
   const parts = (n: number) => {
@@ -125,8 +124,6 @@ export function AdventCard({ week }: { week: number }) {
     return { ordinal, theme: theme ?? ordinal };
   };
   const current = parts(week);
-  const sunday = adventSunday(year, week);
-  const iso = `${year}-${String(sunday.getMonth() + 1).padStart(2, '0')}-${String(sunday.getDate()).padStart(2, '0')}`;
 
   return (
     <LinearGradient colors={['#2A5443', NOEL.pine, NOEL.night]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={styles.card}>
@@ -141,9 +138,6 @@ export function AdventCard({ week }: { week: number }) {
           </Text>
           <Text style={styles.ordinal} numberOfLines={1}>
             {current.ordinal}
-          </Text>
-          <Text style={styles.since} numberOfLines={1}>
-            {t('advent_since').replace('{d}', dayLabel(iso))}
           </Text>
         </View>
       </View>
@@ -198,7 +192,6 @@ const styles = StyleSheet.create({
   eyebrow: { fontFamily: FONTS.sansExtra, fontSize: 10.5, letterSpacing: 1.4, color: NOEL.goldSoft },
   theme: { fontFamily: FONTS.display, fontSize: 24, lineHeight: 29, color: CREAM, marginTop: 4 },
   ordinal: { fontFamily: FONTS.sansBold, fontSize: 12.5, color: 'rgba(255,246,227,0.85)', marginTop: 2 },
-  since: { fontFamily: FONTS.sansBold, fontSize: 11.5, color: 'rgba(255,246,227,0.6)', marginTop: 1 },
   steps: {
     flexDirection: 'row',
     marginTop: 16,

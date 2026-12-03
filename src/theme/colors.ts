@@ -121,8 +121,8 @@ export const NOEL_LIGHT: Partial<Palette> = {
   teal: '#2E6B4F',
   gold: '#C9973A',
   border: '#EADFCB',
-  heroFrom: '#2D5A47',
-  heroTo: '#12291F',
+  heroFrom: '#DCEAE0', // clair : le texte sombre (carte profil) reste lisible
+  heroTo: '#F4E6D2',
   cardPinkFrom: '#F6E1E3',
   cardPinkTo: '#F7EEE4',
   cardTealFrom: '#E8EFE9',
@@ -194,8 +194,8 @@ export const TB_LIGHT: Partial<Palette> = {
   teal: '#2E8B8B',
   gold: '#D9A93A',
   border: '#E6DFD0',
-  heroFrom: '#34437A',
-  heroTo: '#17203F',
+  heroFrom: '#E2E6F4', // clair : le texte sombre (carte profil) reste lisible
+  heroTo: '#F6EBDC',
   cardPinkFrom: '#F8E3DA',
   cardPinkTo: '#F7EFE4',
   cardTealFrom: '#E7EAF4',
@@ -244,6 +244,39 @@ export const TB = {
   sky: '#6FA8DC',
   teal: '#2E8B8B',
 } as const;
+
+/** Style de l'app (« Endrika ») : classique (cartes pleines) ou verre givré. */
+export type Look = 'normal' | 'glass';
+
+/**
+ * Verre givré : cartes et barres translucides, liseré clair, ombres douces.
+ * Le fond d'écran devient l'image du jour floutée (voir Screen).
+ */
+export const GLASS_LIGHT: Partial<Palette> = {
+  surface: 'rgba(255,255,255,0.62)',
+  surfaceAlt: 'rgba(255,255,255,0.45)',
+  border: 'rgba(255,255,255,0.75)',
+  shadow: 'rgba(20,30,40,0.14)',
+  // Fond flouté plus contrasté qu'un aplat : textes secondaires un peu plus foncés.
+  textMuted: '#4F483F',
+  textFaint: '#5F574D',
+};
+export const GLASS_DARK: Partial<Palette> = {
+  surface: 'rgba(24,30,42,0.52)',
+  surfaceAlt: 'rgba(255,255,255,0.08)',
+  border: 'rgba(255,255,255,0.16)',
+  shadow: 'rgba(0,0,0,0.35)',
+  textMuted: '#CFC8BA',
+  textFaint: '#B8B0A2',
+};
+
+/** '#RRGGBB' → 'rgba(r,g,b,a)' (renvoie la couleur telle quelle si elle n'est pas en hexadécimal). */
+export function withAlpha(color: string, alpha: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(color);
+  if (!m) return color;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
 
 /** Accents proposés dans « Loko fototra » (réglages). */
 export const ACCENTS = ['#3A718C', '#5EA3A6', '#F0BEBE', '#C77F86', '#E7C86A'] as const;
