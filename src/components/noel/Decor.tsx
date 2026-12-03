@@ -3,8 +3,8 @@
  * Purement décoratives : jamais cliquables (pointerEvents="none" côté appelant
  * pour les calques) et masquées aux lecteurs d'écran.
  */
-import React, { useSyncExternalStore } from 'react';
-import { StyleProp, View, ViewStyle } from 'react-native';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import { Animated, Easing, Platform, StyleProp, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Rect } from 'react-native-svg';
 
 import { NOEL } from '@/theme/colors';
@@ -190,6 +190,85 @@ export function BeadGarland({ width, style }: { width: number } & Pos) {
         <Circle key={i} cx={b.x} cy={b.y} r={3} fill={b.c} />
       ))}
     </Svg>
+  );
+}
+
+/** Position d'un bouton de la barre d'onglets (en px, depuis le bord gauche de la barre). */
+export type TabSpan = { x: number; width: number };
+
+const SWAG_DIP = 12;
+const BEADS_T = [0.2, 0.5, 0.8];
+
+function swagPoint(x0: number, x1: number, t: number) {
+  // Point de la courbe Q (x0,2) → (milieu, 2+2·creux) → (x1,2), au paramètre t.
+  const cx = (x0 + x1) / 2;
+  const cy = 2 + SWAG_DIP * 2;
+  const u = 1 - t;
+  return { x: u * u * x0 + 2 * u * t * cx + t * t * x1, y: u * u * 2 + 2 * u * t * cy + t * t * 2 };
+}
+
+/**
+ * Guirlande de la barre d'onglets : un feston au-dessus de chaque bouton.
+ * Les ampoules du feston de l'onglet choisi s'allument (halo qui scintille),
+ * celles des autres restent éteintes.
+ */
+export function TabGarland({ width, spans, active }: { width: number; spans: TabSpan[]; active: number }) {
+  const [glow] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, { toValue: 0.55, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' }),
+        Animated.timing(glow, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [glow]);
+
+  if (!useCanDraw(width) || !spans.length) return null;
+
+  // Chaque feston s'étend jusqu'à mi-chemin des boutons voisins : la guirlande reste continue.
+  const bounds = spans.map((sp, i) => {
+    const prev = spans[i - 1];
+    const next = spans[i + 1];
+    const x0 = prev ? (prev.x + prev.width + sp.x) / 2 : sp.x - 6;
+    const x1 = next ? (sp.x + sp.width + next.x) / 2 : sp.x + sp.width + 6;
+    return { x0, x1 };
+  });
+  const d = bounds.map(({ x0, x1 }) => `M${x0} 2 Q${(x0 + x1) / 2} ${2 + SWAG_DIP * 2} ${x1} 2`).join(' ');
+  const bulbs = bounds.map(({ x0, x1 }, i) =>
+    BEADS_T.map((t, k) => ({ ...swagPoint(x0, x1, t), c: BULB_COLORS[(i * 3 + k) % BULB_COLORS.length] })),
+  );
+  const lit = bulbs[active] ?? [];
+  const H = 22;
+
+  return (
+    <View pointerEvents="none" style={{ width, height: H }} {...hidden}>
+      <Svg width={width} height={H} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Path d={d} fill="none" stroke={NOEL.pine} strokeWidth={2} />
+        {bulbs.map((row, i) =>
+          row.map((b, k) => (
+            <G key={`${i}-${k}`}>
+              <Rect x={b.x - 1.6} y={b.y - 4.6} width={3.2} height={2.6} rx={0.6} fill="#4A4A40" />
+              {/* Ampoule éteinte : couleur ternie */}
+              <Circle cx={b.x} cy={b.y} r={3.2} fill={b.c} opacity={i === active ? 1 : 0.35} />
+            </G>
+          )),
+        )}
+      </Svg>
+      {/* Halo des ampoules allumées, qui scintille doucement */}
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, opacity: glow }}>
+        <Svg width={width} height={H}>
+          {lit.map((b, k) => (
+            <G key={k}>
+              <Circle cx={b.x} cy={b.y} r={7} fill={b.c} opacity={0.28} />
+              <Circle cx={b.x} cy={b.y} r={4.6} fill={b.c} opacity={0.45} />
+              <Circle cx={b.x - 1} cy={b.y - 1} r={1.2} fill="#FFFFFF" opacity={0.9} />
+            </G>
+          ))}
+        </Svg>
+      </Animated.View>
+    </View>
   );
 }
 

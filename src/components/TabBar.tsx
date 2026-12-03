@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,7 +7,7 @@ import { FONTS, RADII } from '@/theme/colors';
 import { cardShadow } from '@/theme/elevation';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Icon, IconName } from './Icon';
-import { BeadGarland, Star } from './noel/Decor';
+import { Star, TabGarland, type TabSpan } from './noel/Decor';
 import { ConfettiLine } from './taombaovao/Decor';
 
 /** Hauteur de la pilule de l'onglet actif (sert aussi a calculer son rayon). */
@@ -44,9 +44,16 @@ export function TabBar({ state, navigation }: TabBarProps) {
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const bottomGap = Math.max(insets.bottom, Platform.OS === 'web' ? 14 : 10);
+  // Noël : position réelle de chaque bouton, pour caler un feston de guirlande au-dessus.
+  const [spans, setSpans] = useState<Record<string, TabSpan>>({});
+  const [barW, setBarW] = useState(0);
+  const visible = state.routes.filter((r) => TABS[r.name]);
+  const orderedSpans = visible.map((r) => spans[r.key]).filter(Boolean) as TabSpan[];
+  const activeVisible = visible.findIndex((r) => r.key === state.routes[state.index]?.key);
 
   return (
     <View
+      onLayout={noel ? (e) => setBarW(e.nativeEvent.layout.width) : undefined}
       style={[
         styles.bar,
         {
@@ -57,10 +64,10 @@ export function TabBar({ state, navigation }: TabBarProps) {
         },
       ]}
     >
-      {/* Noël : guirlande de perles le long du bord supérieur */}
-      {noel && (
-        <View pointerEvents="none" style={styles.beads}>
-          <BeadGarland width={width - 60} />
+      {/* Noël : un feston par bouton ; celui de l'onglet choisi s'allume */}
+      {noel && orderedSpans.length === visible.length && (
+        <View pointerEvents="none" style={styles.garland}>
+          <TabGarland width={barW || width} spans={orderedSpans} active={activeVisible} />
         </View>
       )}
       {/* Taom-baovao : confettis le long du bord supérieur */}
@@ -83,6 +90,16 @@ export function TabBar({ state, navigation }: TabBarProps) {
           <Pressable
             key={route.key}
             onPress={onPress}
+            onLayout={
+              noel
+                ? (e) => {
+                    const { x, width: w } = e.nativeEvent.layout;
+                    setSpans((prev) =>
+                      prev[route.key]?.x === x && prev[route.key]?.width === w ? prev : { ...prev, [route.key]: { x, width: w } },
+                    );
+                  }
+                : undefined
+            }
             style={styles.item}
             accessibilityRole="button"
             accessibilityLabel={t(cfg.key)}
@@ -129,6 +146,7 @@ const styles = StyleSheet.create({
   },
   item: { alignItems: 'center', justifyContent: 'center' },
   beads: { position: 'absolute', left: 30, top: -2 },
+  garland: { position: 'absolute', left: 0, top: -2 },
   // La pilule garde un backgroundColor en permanence ('transparent' au repos).
   // Sans lui, Android n'a pas de drawable de fond au montage : la couleur ajoutee
   // plus tard, quand l'onglet devient actif, arrivait sur un drawable neuf sans
