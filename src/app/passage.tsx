@@ -13,11 +13,19 @@ import { useI18n } from '@/lib/i18n';
 import { useSafeBack } from '@/lib/nav';
 import { addBibleRecent } from '@/lib/recents';
 import { FONTS, HEADER, RADII } from '@/theme/colors';
-import { useTheme } from '@/theme/ThemeProvider';
+import { ReadingTheme, useTheme } from '@/theme/ThemeProvider';
 
 /** Affiche uniquement les versets choisis d'une référence (ex. « Jao 2.3-6 »). */
 export default function PassageScreen() {
-  const { theme, fontScale } = useTheme();
+  return (
+    <ReadingTheme>
+      <PassageScreenInner />
+    </ReadingTheme>
+  );
+}
+
+function PassageScreenInner() {
+  const { theme, fontScale, verseFamily } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
   const goBack = useSafeBack('/(tabs)');
@@ -76,7 +84,7 @@ export default function PassageScreen() {
                     {h}
                   </Text>
                 ))}
-                <Text style={[styles.verse, { color: theme.verse, fontSize: size, lineHeight: size * 1.85 }]}>
+                <Text style={[styles.verse, { fontFamily: verseFamily, color: theme.verse, fontSize: size, lineHeight: size * 1.85 }]}>
                   <Text style={[styles.verseNum, { color: theme.accent }]}>{v.n} </Text>
                   {v.text}
                 </Text>

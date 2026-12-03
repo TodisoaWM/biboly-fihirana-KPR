@@ -28,7 +28,11 @@ export type IconName =
   | 'music-search'
   | 'sunrise'
   | 'home'
-  | 'gift';
+  | 'gift'
+  | 'contrast'
+  | 'sparkle'
+  | 'type'
+  | 'clock';
 
 type Props = {
   name: IconName;
@@ -187,6 +191,34 @@ export function Icon({ name, size = 24, color = '#232020', strokeWidth = 1.8, fi
             {/* loupe */}
             <Circle {...stroke} cx={16} cy={15.5} r={4.1} />
             <Path {...stroke} d="M19 18.6 22 21.6" />
+          </>
+        );
+      case 'contrast':
+        return (
+          <>
+            <Circle {...stroke} cx={12} cy={12} r={8.5} />
+            <Path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill={color} />
+          </>
+        );
+      case 'sparkle':
+        return (
+          <>
+            <Path {...stroke} d="M12 3.5l1.9 5.2 5.1 1.8-5.1 1.8L12 17.5l-1.9-5.2L5 10.5l5.1-1.8z" />
+            <Path {...stroke} d="M18.5 16v4M16.5 18h4" />
+          </>
+        );
+      case 'type':
+        return (
+          <>
+            <Path {...stroke} d="M4 7V5h11v2M9.5 5v14M7.5 19h4" />
+            <Path {...stroke} d="M14 12v-1.5h6V12M17 10.5V19M15.8 19h2.4" />
+          </>
+        );
+      case 'clock':
+        return (
+          <>
+            <Circle {...stroke} cx={12} cy={12} r={8.5} />
+            <Path {...stroke} d="M12 7.5V12l3 2" />
           </>
         );
       case 'gift':

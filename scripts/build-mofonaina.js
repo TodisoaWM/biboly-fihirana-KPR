@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * build-mofonaina.js — transforme le calendrier CSV (184 jours, Jolay→Desambra
  * 2026) en bundle app : src/data/mofonaina.data.json  [{ date, theme, reference }]
