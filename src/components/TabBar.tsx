@@ -37,7 +37,7 @@ type TabBarProps = {
  * déclenche une LayoutAnimation native (légère, pas de lib d'animation dédiée).
  */
 export function TabBar({ state, navigation }: TabBarProps) {
-  const { theme, season, scheme, look } = useTheme();
+  const { theme, decorSeason: season, scheme, look } = useTheme();
   const noel = season === 'noel';
   const tb = season === 'taombaovao';
   const { width } = useWindowDimensions();

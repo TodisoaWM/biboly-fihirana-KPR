@@ -270,6 +270,67 @@ export const GLASS_DARK: Partial<Palette> = {
   textFaint: '#B8B0A2',
 };
 
+/** Mode « Lecture » (papier sépia) des écrans de lecture : Bible, chants, Mofon'aina, prières. */
+export const SEPIA_LIGHT: Partial<Palette> = {
+  bg: '#F4ECD8',
+  bg2: '#EEE3CA',
+  surface: '#FBF6EA',
+  surfaceAlt: '#EDE2C9',
+  chipBg: '#E9DCBF',
+  chipText: '#5A4630',
+  tabActiveBg: '#E9DCBF',
+  text: '#3B2F22',
+  textMuted: '#6A5A45',
+  textFaint: '#7A6A52',
+  verse: '#3B2F22',
+  primary: '#7A5230',
+  onPrimary: '#FFFFFF',
+  accent: '#9A4A2A',
+  teal: '#5E6B45',
+  gold: '#B08A3E',
+  border: '#E2D4B6',
+  shadow: 'rgba(80,60,30,0.16)',
+};
+export const SEPIA_DARK: Partial<Palette> = {
+  bg: '#1C1813',
+  bg2: '#221D17',
+  surface: '#2A241C',
+  surfaceAlt: '#251F18',
+  chipBg: '#3A3125',
+  chipText: '#E3D2B0',
+  tabActiveBg: '#3A3125',
+  text: '#EADFC8',
+  textMuted: '#C4B79E',
+  textFaint: '#A89A80',
+  verse: '#E3D6BC',
+  primary: '#B98A55',
+  onPrimary: '#1C1813',
+  accent: '#D2875A',
+  teal: '#A3B07F',
+  gold: '#D8B46A',
+  border: 'rgba(234,223,200,0.14)',
+  shadow: 'rgba(0,0,0,0.5)',
+};
+
+/** Contraste élevé : textes plus foncés (ou plus clairs en sombre), bordures marquées. */
+export const CONTRAST_LIGHT: Partial<Palette> = {
+  text: '#0F0D0B',
+  textMuted: '#2E2A25',
+  textFaint: '#3D3832',
+  verse: '#14110E',
+  border: 'rgba(0,0,0,0.38)',
+};
+export const CONTRAST_DARK: Partial<Palette> = {
+  text: '#FFFFFF',
+  textMuted: '#EDE8DE',
+  textFaint: '#DAD3C6',
+  verse: '#FBF7EF',
+  border: 'rgba(255,255,255,0.5)',
+};
+
+/** Police des versets et des paroles : avec empattements (Lora) ou sans (Nunito Sans). */
+export type VerseFont = 'serif' | 'sans';
+
 /** '#RRGGBB' → 'rgba(r,g,b,a)' (renvoie la couleur telle quelle si elle n'est pas en hexadécimal). */
 export function withAlpha(color: string, alpha: number): string {
   const m = /^#([0-9a-f]{6})$/i.exec(color);

@@ -12,10 +12,18 @@ import { getMofonainaByISO } from '@/data/mofonaina';
 import { useI18n } from '@/lib/i18n';
 import { useSafeBack } from '@/lib/nav';
 import { FONTS, HEADER, RADII } from '@/theme/colors';
-import { useTheme } from '@/theme/ThemeProvider';
+import { ReadingTheme, useTheme } from '@/theme/ThemeProvider';
 
 export default function MofonainaScreen() {
-  const { theme, fontScale } = useTheme();
+  return (
+    <ReadingTheme>
+      <MofonainaScreenInner />
+    </ReadingTheme>
+  );
+}
+
+function MofonainaScreenInner() {
+  const { theme, fontScale, verseFamily } = useTheme();
   const { t, weekday, dayLabel } = useI18n();
   const router = useRouter();
   const goBack = useSafeBack('/(tabs)');
@@ -74,7 +82,7 @@ export default function MofonainaScreen() {
                     {h}
                   </Text>
                 ))}
-                <Text style={[styles.verse, { color: theme.verse, fontSize: size, lineHeight: size * 1.85 }]}>
+                <Text style={[styles.verse, { fontFamily: verseFamily, color: theme.verse, fontSize: size, lineHeight: size * 1.85 }]}>
                   <Text style={[styles.verseNum, { color: theme.accent }]}>{v.n} </Text>
                   {v.text}
                 </Text>

@@ -51,7 +51,7 @@ const SCALE_MIN = 0.85;
 const SCALE_MAX = 1.35;
 
 function FontSlider() {
-  const { theme, fontScale, setFontScale } = useTheme();
+  const { theme, fontScale, setFontScale, verseFamily } = useTheme();
   const [width, setWidth] = useState(0);
   const ratio = (fontScale - SCALE_MIN) / (SCALE_MAX - SCALE_MIN);
 
@@ -88,7 +88,7 @@ function FontSlider() {
         </View>
         <Text style={[styles.sliderAbig, { color: theme.text }]}>A</Text>
       </View>
-      <Text style={[styles.preview, { color: theme.verse, fontSize: 15 * fontScale }]}>
+      <Text style={[styles.preview, { fontFamily: verseFamily, color: theme.verse, fontSize: 15 * fontScale }]}>
         « Ny teninao no jiro ho an&apos;ny tongotro… »
       </Text>
     </View>
@@ -162,6 +162,113 @@ function LookPicker() {
   );
 }
 
+function PrefRow({
+  icon,
+  tint,
+  title,
+  hint,
+  value,
+  onChange,
+  last,
+}: {
+  icon: 'sparkle' | 'book' | 'contrast';
+  tint: [string, string];
+  title: string;
+  hint: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  last?: boolean;
+}) {
+  const { theme } = useTheme();
+  return (
+    <Pressable
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      style={[styles.prefRow, !last && { borderBottomColor: theme.border, borderBottomWidth: 1 }]}
+    >
+      <View style={[styles.settingIcon, { backgroundColor: tint[0] }]}>
+        <Icon name={icon} size={17} color={tint[1]} strokeWidth={1.8} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.settingText, { color: theme.text }]}>{title}</Text>
+        <Text style={[styles.cardHint, { color: theme.textFaint }]}>{hint}</Text>
+      </View>
+      <Toggle value={value} onChange={onChange} />
+    </Pressable>
+  );
+}
+
+/** Décorations, mode lecture, contraste et police des versets. */
+function ReadingCard() {
+  const { theme, decor, setDecor, sepia, setSepia, contrast, setContrast, verseFont, setVerseFont } = useTheme();
+  const { t } = useI18n();
+  const fonts = [
+    { key: 'serif', family: FONTS.serif, label: t('verse_font_serif'), name: 'Lora' },
+    { key: 'sans', family: FONTS.sans, label: t('verse_font_sans'), name: 'Nunito' },
+  ] as const;
+  return (
+    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border, padding: 0 }, cardShadow(theme.shadow, 'sm')]}>
+      <PrefRow
+        icon="sparkle"
+        tint={[theme.chipBg, theme.chipText]}
+        title={t('pref_decor')}
+        hint={t('pref_decor_hint')}
+        value={decor}
+        onChange={setDecor}
+      />
+      <PrefRow
+        icon="book"
+        tint={['#F1E4C8', '#7A5230']}
+        title={t('pref_sepia')}
+        hint={t('pref_sepia_hint')}
+        value={sepia}
+        onChange={setSepia}
+      />
+      <PrefRow
+        icon="contrast"
+        tint={[theme.surfaceAlt, theme.text]}
+        title={t('pref_contrast')}
+        hint={t('pref_contrast_hint')}
+        value={contrast}
+        onChange={setContrast}
+      />
+      <View style={[styles.fontBlock, { borderTopColor: theme.border }]}>
+        <Text style={[styles.settingText, { color: theme.text }]}>{t('verse_font')}</Text>
+        <View style={styles.fontRow}>
+          {fonts.map((f) => {
+            const on = verseFont === f.key;
+            return (
+              <Pressable
+                key={f.key}
+                onPress={() => setVerseFont(f.key)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                style={[
+                  styles.fontTile,
+                  { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? withAlpha(theme.primary, 0.08) : theme.surfaceAlt },
+                ]}
+              >
+                <Text style={[styles.fontSample, { fontFamily: f.family, color: theme.text }]}>Aa</Text>
+                <Text style={[styles.fontVerse, { fontFamily: f.family, color: theme.verse }]} numberOfLines={1}>
+                  Andriamanitra no fitiavana
+                </Text>
+                <View style={styles.lookLabelRow}>
+                  <View style={[styles.radio, { borderColor: on ? theme.primary : theme.textFaint }]}>
+                    {on && <View style={[styles.radioDot, { backgroundColor: theme.primary }]} />}
+                  </View>
+                  <Text style={[styles.lookLabel, { color: theme.text }]}>{f.label}</Text>
+                  <Text style={[styles.fontName, { color: theme.textFaint }]}>{f.name}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
   const { theme } = useTheme();
   return (
@@ -172,11 +279,16 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
 }
 
 export default function SettingsScreen() {
-  const { theme, scheme, accentOverride, setMode, setAccentOverride, heroImage, heroBlur, heroLabel } =
+  const { theme, scheme, mode, accentOverride, setMode, setAccentOverride, heroImage, heroBlur, heroLabel } =
     useTheme();
   const router = useRouter();
   const { t } = useI18n();
   const profile = useProfile();
+  const modes = [
+    { key: 'light', icon: 'sun', label: t('light'), on: mode !== 'auto' && scheme === 'light' },
+    { key: 'dark', icon: 'moon', label: t('dark'), on: mode !== 'auto' && scheme === 'dark' },
+    { key: 'auto', icon: 'clock', label: t('mode_auto'), on: mode === 'auto' },
+  ] as const;
   const toast = useToast();
   const [reminders, setReminders] = useState(true);
   const lang = ((profile.language as Lang) || 'mg') as Lang;
@@ -245,15 +357,22 @@ export default function SettingsScreen() {
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'sm')]}>
           <Text style={[styles.cardTitle, { color: theme.text }]}>{t('app_color')}</Text>
           <View style={styles.modeRow}>
-            <Pressable onPress={() => setMode('light')} style={[styles.modeBtn, { backgroundColor: scheme === 'light' ? theme.primary : theme.surfaceAlt }]}>
-              <Icon name="sun" size={17} color={scheme === 'light' ? theme.onPrimary : theme.textMuted} strokeWidth={1.9} />
-              <Text style={[styles.modeText, { color: scheme === 'light' ? theme.onPrimary : theme.textMuted }]}>{t('light')}</Text>
-            </Pressable>
-            <Pressable onPress={() => setMode('dark')} style={[styles.modeBtn, { backgroundColor: scheme === 'dark' ? theme.primary : theme.surfaceAlt }]}>
-              <Icon name="moon" size={17} color={scheme === 'dark' ? theme.onPrimary : theme.textMuted} strokeWidth={1.9} />
-              <Text style={[styles.modeText, { color: scheme === 'dark' ? theme.onPrimary : theme.textMuted }]}>{t('dark')}</Text>
-            </Pressable>
+            {modes.map((m) => (
+              <Pressable
+                key={m.key}
+                onPress={() => setMode(m.key)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: m.on }}
+                style={[styles.modeBtn, { backgroundColor: m.on ? theme.primary : theme.surfaceAlt }]}
+              >
+                <Icon name={m.icon} size={17} color={m.on ? theme.onPrimary : theme.textMuted} strokeWidth={1.9} />
+                <Text style={[styles.modeText, { color: m.on ? theme.onPrimary : theme.textMuted }]} numberOfLines={1}>
+                  {m.label}
+                </Text>
+              </Pressable>
+            ))}
           </View>
+          {mode === 'auto' && <Text style={[styles.cardHint, { color: theme.textFaint, marginTop: 8 }]}>{t('mode_auto_hint')}</Text>}
 
           <View style={[styles.divider, { backgroundColor: theme.border }]} />
 
@@ -309,6 +428,10 @@ export default function SettingsScreen() {
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'sm')]}>
           <FontSlider />
         </View>
+
+        {/* Famakiana sy fahamorana */}
+        <Text style={[styles.sectionLabel, { color: theme.textFaint }]}>{t('reading_access')}</Text>
+        <ReadingCard />
 
         {/* Liste de réglages */}
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border, marginTop: 12, padding: 0 }, cardShadow(theme.shadow, 'sm')]}>
@@ -465,6 +588,13 @@ const styles = StyleSheet.create({
     top: 1,
   },
   preview: { fontFamily: FONTS.serif, marginTop: 10, lineHeight: 22 },
+  prefRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 15, paddingVertical: 12 },
+  fontBlock: { borderTopWidth: 1, paddingHorizontal: 15, paddingTop: 12, paddingBottom: 14 },
+  fontRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  fontTile: { flex: 1, borderWidth: 2, borderRadius: 16, padding: 12, gap: 4 },
+  fontSample: { fontSize: 28, lineHeight: 34 },
+  fontVerse: { fontSize: 12.5 },
+  fontName: { fontFamily: FONTS.sansSemi, fontSize: 10.5, marginLeft: 'auto' },
   settingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 15, paddingVertical: 12 },
   settingIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   settingText: { flex: 1, fontFamily: FONTS.sansBold, fontSize: 13.5 },

@@ -50,9 +50,12 @@ import { cardShadow } from '@/theme/elevation';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function AndroanyScreen() {
-  const { theme, heroImage, heroBlur, season } = useTheme();
+  const { theme, heroImage, heroBlur, season, decor, verseFamily, verseItalicFamily } = useTheme();
   const noel = season === 'noel';
   const tb = season === 'taombaovao';
+  // Ornements (guirlandes, neige, feux d'artifice…) : coupables dans les réglages ; le contenu de saison reste.
+  const noelDeco = noel && decor;
+  const tbDeco = tb && decor;
   const { width: winW } = useWindowDimensions();
   const router = useRouter();
   const { t, weekday, dayLabel, language } = useI18n();
@@ -111,7 +114,7 @@ export default function AndroanyScreen() {
                   : `${t('hello')}!`}
             </Text>
           </View>
-          {noel && (
+          {noelDeco && (
             <HangingBaubles
               style={styles.headerBaubles}
               items={[
@@ -127,8 +130,8 @@ export default function AndroanyScreen() {
             <ImageSlot source={profile.photoUri} style={styles.avatarImg} accessibilityLabel="Sary">
               <Icon name="sunrise" size={22} color={theme.primary} />
             </ImageSlot>
-            {noel && <Holly width={30} style={styles.avatarHolly} />}
-            {tb && <Firework size={30} color={TB.coral} style={styles.avatarFirework} />}
+            {noelDeco && <Holly width={30} style={styles.avatarHolly} />}
+            {tbDeco && <Firework size={30} color={TB.coral} style={styles.avatarFirework} />}
           </Pressable>
         </View>
 
@@ -154,8 +157,8 @@ export default function AndroanyScreen() {
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           />
-          {noel && <SnowLayer width={winW - SPACING.xl * 2} height={166} color="#FFFFFF" density={2.2} opacity={0.55} />}
-          {tb && (
+          {noelDeco && <SnowLayer width={winW - SPACING.xl * 2} height={166} color="#FFFFFF" density={2.2} opacity={0.55} />}
+          {tbDeco && (
             <>
               <ConfettiLayer
                 width={winW - SPACING.xl * 2}
@@ -229,12 +232,12 @@ export default function AndroanyScreen() {
 
         {/* Carte Mofon'aina du jour */}
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'lg')]}>
-          {noel && (
+          {noelDeco && (
             <View style={styles.cardStripe} pointerEvents="none">
               <CandyStripe width={winW} height={6} />
             </View>
           )}
-          {tb && (
+          {tbDeco && (
             <View style={styles.cardStripe} pointerEvents="none">
               <ConfettiStripe width={winW} height={6} />
             </View>
@@ -250,21 +253,21 @@ export default function AndroanyScreen() {
             <Text style={[styles.chipText, { color: theme.chipText }]} numberOfLines={1}>{referenceLabel}</Text>
           </View>
 
-          {excerpt ? <Text style={[styles.excerpt, { color: theme.verse }]} numberOfLines={3}>{excerpt}</Text> : null}
+          {excerpt ? <Text style={[styles.excerpt, { fontFamily: verseItalicFamily, color: theme.verse }]} numberOfLines={3}>{excerpt}</Text> : null}
 
           <Pressable
             onPress={openReading}
             style={[styles.cta, { backgroundColor: theme.primary, shadowColor: theme.primary }]}
           >
-            {noel && <Star size={14} color={NOEL.goldSoft} />}
-            {tb && <Spark size={14} color={TB.champagne} />}
+            {noelDeco && <Star size={14} color={NOEL.goldSoft} />}
+            {tbDeco && <Spark size={14} color={TB.champagne} />}
             <Text style={[styles.ctaText, { color: theme.onPrimary }]}>{t('read_today')}</Text>
             <Icon name="arrow-right" size={18} color={theme.onPrimary} strokeWidth={2.2} />
           </Pressable>
-          {noel && <Holly width={60} style={styles.cardHolly} />}
-          {tb && <Firework size={58} color={theme.gold} style={styles.cardFirework} />}
-          {tb && <Curl size={30} color={TB.coral} style={styles.cardCurl} />}
-          {noel && (
+          {noelDeco && <Holly width={60} style={styles.cardHolly} />}
+          {tbDeco && <Firework size={58} color={theme.gold} style={styles.cardFirework} />}
+          {tbDeco && <Curl size={30} color={TB.coral} style={styles.cardCurl} />}
+          {noelDeco && (
             <HangingBaubles
               style={styles.cardBaubles}
               items={[
@@ -275,22 +278,22 @@ export default function AndroanyScreen() {
           )}
         </View>
 
-        {noel && (
+        {noelDeco && (
           <View style={{ marginTop: 22 }}>
             <StarDivider color={theme.accent} line={theme.border} />
           </View>
         )}
-        {tb && (
+        {tbDeco && (
           <View style={{ marginTop: 22 }}>
             <FireworkDivider color={TB.coral} line={theme.border} />
           </View>
         )}
 
         {/* Salamo atolotra : un Psaume par jour, les 150 sans répétition par cycle */}
-        <View style={[styles.suggHead, (noel || tb) && { marginTop: 18 }]}>
-          {noel ? (
+        <View style={[styles.suggHead, (noelDeco || tbDeco) && { marginTop: 18 }]}>
+          {noelDeco ? (
             <Bauble size={20} color={theme.primary} />
-          ) : tb ? (
+          ) : tbDeco ? (
             <Spark size={20} color={theme.primary} />
           ) : (
             <View style={[styles.suggHeadDot, { backgroundColor: theme.primary }]}>
@@ -304,7 +307,7 @@ export default function AndroanyScreen() {
           style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1 }]}
         >
           <View style={[styles.suggCard, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'md')]}>
-            {noel && <View style={[styles.ribbon, { backgroundColor: NOEL.red }]} pointerEvents="none" />}
+            {noelDeco && <View style={[styles.ribbon, { backgroundColor: NOEL.red }]} pointerEvents="none" />}
             <View style={[styles.suggBadge, { backgroundColor: theme.primary }]}>
               <Text style={[styles.suggBadgeText, { color: theme.onPrimary }]}>
                 {psalm.verseCount} {t('verses_lc')}
@@ -314,7 +317,7 @@ export default function AndroanyScreen() {
               Salamo {psalm.chapter}
             </Text>
             {psalm.preview ? (
-              <Text style={[styles.suggPreview, { color: theme.verse }]} numberOfLines={2}>
+              <Text style={[styles.suggPreview, { fontFamily: verseFamily, color: theme.verse }]} numberOfLines={2}>
                 « {psalm.preview} »
               </Text>
             ) : null}
@@ -322,17 +325,17 @@ export default function AndroanyScreen() {
               <Icon name="arrow-right" size={18} color={theme.onPrimary} strokeWidth={2.2} />
             </View>
           </View>
-          {noel && <Bow width={52} style={styles.bow} />}
-          {tb && <YearTag year={year} style={styles.yearTag} />}
+          {noelDeco && <Bow width={52} style={styles.bow} />}
+          {tbDeco && <YearTag year={year} style={styles.yearTag} />}
         </Pressable>
 
         {/* Proposition de chant du jour (protestant + catholique) */}
         {(suggestions.protestanta || suggestions.katolika) && (
           <>
             <View style={styles.suggHead}>
-              {noel ? (
+              {noelDeco ? (
                 <Bauble size={20} color={theme.accent} />
-              ) : tb ? (
+              ) : tbDeco ? (
                 <Firework size={22} color={theme.accent} />
               ) : (
                 <View style={[styles.suggHeadDot, { backgroundColor: theme.accent }]}>
@@ -342,13 +345,13 @@ export default function AndroanyScreen() {
               <Text style={[styles.suggLabel, { color: theme.accent }]}>{t(noel ? 'noel_hymns' : tb ? 'tb_hymns' : 'song_suggestion')}</Text>
             </View>
             {/* Un seul cadre ; chaque chant garde son bloc coloré (protestant / catholique). */}
-            <View style={[styles.suggGroup, (noel || tb) && { paddingTop: 14 }, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'md')]}>
-              {noel && (
+            <View style={[styles.suggGroup, (noelDeco || tbDeco) && { paddingTop: 14 }, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'md')]}>
+              {noelDeco && (
                 <View style={styles.cardStripe} pointerEvents="none">
                   <CandyStripe width={winW} height={6} colors={[NOEL.pine, '#FFFFFF', NOEL.cranberry, '#FFFFFF']} />
                 </View>
               )}
-              {tb && (
+              {tbDeco && (
                 <View style={styles.cardStripe} pointerEvents="none">
                   <ConfettiStripe width={winW} height={6} colors={[TB.indigo, TB.gold]} />
                 </View>
@@ -379,7 +382,7 @@ export default function AndroanyScreen() {
                         {sg.title}
                       </Text>
                       {hymn ? (
-                        <Text style={[styles.suggPreview, { color: theme.verse }]} numberOfLines={1}>
+                        <Text style={[styles.suggPreview, { fontFamily: verseFamily, color: theme.verse }]} numberOfLines={1}>
                           {stanzaPreview(hymn).split('\n')[0]}
                         </Text>
                       ) : null}
@@ -390,20 +393,20 @@ export default function AndroanyScreen() {
                   </Pressable>
                 );
               })}
-              {noel && <Holly width={56} style={styles.groupHolly} />}
-              {tb && <Curl size={40} color={TB.gold} style={styles.groupHolly} />}
+              {noelDeco && <Holly width={56} style={styles.groupHolly} />}
+              {tbDeco && <Curl size={40} color={TB.gold} style={styles.groupHolly} />}
             </View>
           </>
         )}
 
         {/* Noël : petite forêt enneigée en bas de page */}
-        {noel && (
+        {noelDeco && (
           <View style={styles.forest}>
             <SnowyForest width={winW} />
           </View>
         )}
         {/* Taom-baovao : feux d'artifice au-dessus des maisons */}
-        {tb && (
+        {tbDeco && (
           <View style={styles.forest}>
             <CityFireworks width={winW} color={theme.primary} />
           </View>

@@ -25,9 +25,9 @@ import { cardShadow } from '@/theme/elevation';
 import { useTheme } from '@/theme/ThemeProvider';
 
 function CollectionCard({ name, count, accent, k }: { name: string; count: number; accent: string; k: string }) {
-  const { theme, season } = useTheme();
-  const noel = season === 'noel';
-  const tb = season === 'taombaovao';
+  const { theme, decorSeason } = useTheme();
+  const noel = decorSeason === 'noel';
+  const tb = decorSeason === 'taombaovao';
   const { t } = useI18n();
   const router = useRouter();
 
@@ -63,7 +63,7 @@ function CollectionCard({ name, count, accent, k }: { name: string; count: numbe
 }
 
 function SuggestionCard({ s, gradient, badgeBg }: { s: HymnSuggestion; gradient: [string, string]; badgeBg: string }) {
-  const { theme } = useTheme();
+  const { theme, verseFamily } = useTheme();
   const router = useRouter();
   const hymn = getHymn(s.id);
 
@@ -85,7 +85,7 @@ function SuggestionCard({ s, gradient, badgeBg }: { s: HymnSuggestion; gradient:
           {s.title}
         </Text>
         {hymn ? (
-          <Text style={[styles.stanza, { color: theme.verse }]} numberOfLines={2}>
+          <Text style={[styles.stanza, { fontFamily: verseFamily, color: theme.verse }]} numberOfLines={2}>
             {stanzaPreview(hymn)}
           </Text>
         ) : null}
@@ -98,13 +98,15 @@ function SuggestionCard({ s, gradient, badgeBg }: { s: HymnSuggestion; gradient:
 }
 
 export default function FihiranaScreen() {
-  const { theme } = useTheme();
+  const { theme, season, decor } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
 
-  const { season } = useTheme();
   const noel = season === 'noel';
   const tb = season === 'taombaovao';
+  // Ornements seuls (le contenu de saison reste, même décorations coupées).
+  const noelDeco = noel && decor;
+  const tbDeco = tb && decor;
   const { width: winW } = useWindowDimensions();
   const suggestions = noel ? suggestChristmasHymns() : tb ? suggestNewYearHymns() : suggestHymns();
   // Bandeau du Nouvel An : chants du Nouvel An (FFPM 746–751) et de fin d'année (FFPM 743–745).
@@ -143,7 +145,7 @@ export default function FihiranaScreen() {
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.title, { color: theme.text }]}>Fihirana</Text>
-            {noel && (
+            {noelDeco && (
               <HangingBaubles
                 style={styles.titleBaubles}
                 items={[
@@ -153,7 +155,7 @@ export default function FihiranaScreen() {
                 ]}
               />
             )}
-            {tb && <Firework size={60} color={TB.gold} style={styles.titleFirework} />}
+            {tbDeco && <Firework size={60} color={TB.gold} style={styles.titleFirework} />}
             <Text style={[styles.subtitle, { color: theme.textMuted }]}>{t('hymns_subtitle')}</Text>
           </View>
           <Pressable
@@ -172,8 +174,8 @@ export default function FihiranaScreen() {
         >
           <Icon name="search" size={19} color={theme.textFaint} strokeWidth={2} />
           <Text style={[styles.searchPlaceholder, { color: theme.textFaint }]}>{t('search_hymn_ph')}</Text>
-          {noel && <Holly width={34} style={styles.searchHolly} />}
-          {tb && <Curl size={26} color={TB.coral} style={styles.searchHolly} />}
+          {noelDeco && <Holly width={34} style={styles.searchHolly} />}
+          {tbDeco && <Curl size={26} color={TB.coral} style={styles.searchHolly} />}
         </Pressable>
 
         {/* Noël : bandeau des chants de Noël */}
@@ -184,8 +186,12 @@ export default function FihiranaScreen() {
             end={{ x: 0.1, y: 1 }}
             style={styles.banner}
           >
-            <SnowLayer width={winW - SPACING.xl * 2} height={220} color="#FFFFFF" density={1.4} opacity={0.4} />
-            <Star size={44} color={NOEL.goldSoft} style={styles.bannerStar} />
+            {decor && (
+              <>
+                <SnowLayer width={winW - SPACING.xl * 2} height={220} color="#FFFFFF" density={1.4} opacity={0.4} />
+                <Star size={44} color={NOEL.goldSoft} style={styles.bannerStar} />
+              </>
+            )}
             <Text style={[styles.bannerLabel, { color: NOEL.goldSoft }]}>{t('noel_hymns')}</Text>
             <Text style={styles.bannerTitle}>{t('noel_banner')}</Text>
             <View style={styles.chips}>
@@ -202,15 +208,19 @@ export default function FihiranaScreen() {
             end={{ x: 0.1, y: 1 }}
             style={styles.banner}
           >
-            <ConfettiLayer
-              width={winW - SPACING.xl * 2}
-              height={280}
-              density={0.9}
-              opacity={0.55}
-              colors={[TB.champagne, TB.coral, TB.sky, '#FFFFFF']}
-            />
-            <Firework size={64} color={TB.champagne} style={styles.bannerStar} />
-            <Firework size={32} color={TB.coral} style={styles.bannerFw2} />
+            {decor && (
+              <>
+                <ConfettiLayer
+                  width={winW - SPACING.xl * 2}
+                  height={280}
+                  density={0.9}
+                  opacity={0.55}
+                  colors={[TB.champagne, TB.coral, TB.sky, '#FFFFFF']}
+                />
+                <Firework size={64} color={TB.champagne} style={styles.bannerStar} />
+                <Firework size={32} color={TB.coral} style={styles.bannerFw2} />
+              </>
+            )}
             <Text style={[styles.bannerLabel, { color: TB.champagne }]}>{t('tb_hymns')}</Text>
             <Text style={styles.bannerTitle}>{t('tb_banner')}</Text>
             <View style={styles.chips}>
@@ -243,8 +253,8 @@ export default function FihiranaScreen() {
         )}
 
         <View style={styles.labelRow}>
-          {noel && <Bauble size={14} color={theme.teal} />}
-          {tb && <Spark size={14} color={theme.teal} />}
+          {noelDeco && <Bauble size={14} color={theme.teal} />}
+          {tbDeco && <Spark size={14} color={theme.teal} />}
           <Text style={[styles.sectionLabel, { color: theme.textFaint }]}>{t('protestant')}</Text>
         </View>
         {protestanta.map((c) => (
@@ -252,8 +262,8 @@ export default function FihiranaScreen() {
         ))}
 
         <View style={styles.labelRow}>
-          {noel && <Bauble size={14} color={theme.accent} />}
-          {tb && <Spark size={14} color={theme.accent} />}
+          {noelDeco && <Bauble size={14} color={theme.accent} />}
+          {tbDeco && <Spark size={14} color={theme.accent} />}
           <Text style={[styles.sectionLabel, { color: theme.textFaint }]}>{t('catholic')}</Text>
         </View>
         {katolika.map((c) => (

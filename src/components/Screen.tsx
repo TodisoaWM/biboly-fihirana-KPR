@@ -17,7 +17,8 @@ type Props = {
 };
 
 export function Screen({ children, edges = ['top'], style }: Props) {
-  const { theme, scheme, season, look, heroImage } = useTheme();
+  // Ornements de saison : seulement si l'utilisateur ne les a pas coupés.
+  const { theme, scheme, decorSeason: season, look, heroImage } = useTheme();
   const glass = look === 'glass';
   const { width, height } = useWindowDimensions();
   const noel = season === 'noel';

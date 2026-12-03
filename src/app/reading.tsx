@@ -15,10 +15,18 @@ import { getBook, getChapter } from '@/data/bible';
 import { useI18n } from '@/lib/i18n';
 import { addBibleRecent } from '@/lib/recents';
 import { FONTS, HEADER, RADII } from '@/theme/colors';
-import { useTheme } from '@/theme/ThemeProvider';
+import { ReadingTheme, useTheme } from '@/theme/ThemeProvider';
 
 export default function ReadingScreen() {
-  const { theme, fontScale, season } = useTheme();
+  return (
+    <ReadingTheme>
+      <ReadingScreenInner />
+    </ReadingTheme>
+  );
+}
+
+function ReadingScreenInner() {
+  const { theme, fontScale, decorSeason: season, verseFamily } = useTheme();
   const noel = season === 'noel';
   const tb = season === 'taombaovao';
   const { width: winW } = useWindowDimensions();
@@ -164,7 +172,7 @@ export default function ReadingScreen() {
                   ),
                 )}
                 <View style={hi ? [styles.hiWrap, { backgroundColor: theme.chipBg, borderLeftColor: theme.primary }] : styles.plainWrap}>
-                  <Text style={[styles.verse, { color: hi ? theme.text : theme.verse, fontSize: verseSize, lineHeight: verseSize * 1.85 }]}>
+                  <Text style={[styles.verse, { fontFamily: verseFamily, color: hi ? theme.text : theme.verse, fontSize: verseSize, lineHeight: verseSize * 1.85 }]}>
                     <Text style={[styles.verseNum, { color: hi ? theme.primary : theme.accent }]}>{v.n} </Text>
                     {v.text}
                   </Text>

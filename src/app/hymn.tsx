@@ -13,10 +13,18 @@ import { useI18n } from '@/lib/i18n';
 import { useSafeBack } from '@/lib/nav';
 import { addHymnRecent } from '@/lib/recents';
 import { FONTS, HEADER } from '@/theme/colors';
-import { useTheme } from '@/theme/ThemeProvider';
+import { ReadingTheme, useTheme } from '@/theme/ThemeProvider';
 
 export default function HymnScreen() {
-  const { theme, fontScale } = useTheme();
+  return (
+    <ReadingTheme>
+      <HymnScreenInner />
+    </ReadingTheme>
+  );
+}
+
+function HymnScreenInner() {
+  const { theme, fontScale, verseFamily, verseItalicFamily } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
   const { id, c, p } = useLocalSearchParams<{ id?: string; c?: string; p?: string }>();
@@ -123,7 +131,7 @@ export default function HymnScreen() {
             return (
               <View key={i} style={[styles.refrainBox, { borderLeftColor: theme.primary }]}>
                 <Text style={[styles.refrainLabel, { color: theme.primary }]}>{t('refrain')}</Text>
-                <Text style={[styles.refrain, { color: theme.primary, fontSize: size, lineHeight: size * 1.7 }]}>{v.t}</Text>
+                <Text style={[styles.refrain, { fontFamily: verseItalicFamily, color: theme.primary, fontSize: size, lineHeight: size * 1.7 }]}>{v.t}</Text>
               </View>
             );
           }
@@ -131,7 +139,7 @@ export default function HymnScreen() {
           return (
             <View key={i} style={styles.stanzaRow}>
               <Text style={[styles.stanzaNum, { color: theme.accent }]}>{label}</Text>
-              <Text style={[styles.stanza, { color: theme.verse, fontSize: size, lineHeight: size * 1.7 }]}>{v.t}</Text>
+              <Text style={[styles.stanza, { fontFamily: verseFamily, color: theme.verse, fontSize: size, lineHeight: size * 1.7 }]}>{v.t}</Text>
             </View>
           );
         })}
