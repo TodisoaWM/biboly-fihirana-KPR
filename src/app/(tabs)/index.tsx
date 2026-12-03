@@ -169,43 +169,46 @@ export default function AndroanyScreen() {
               </View>
               <Text style={[styles.suggLabel, { color: theme.accent }]}>{t('song_suggestion')}</Text>
             </View>
-            {([suggestions.protestanta, suggestions.katolika].filter(Boolean) as HymnSuggestion[]).map((sg) => {
-              const hymn = getHymn(sg.id);
-              const isProt = sg.tradition === 'protestanta';
-              const gradient: [string, string] = isProt
-                ? [theme.cardTealFrom, theme.cardTealTo]
-                : [theme.cardPinkFrom, theme.cardPinkTo];
-              const badgeBg = isProt ? theme.teal : theme.accent;
-              return (
-                <Pressable
-                  key={`${sg.id}-${sg.collectionKey}`}
-                  onPress={() => router.push({ pathname: '/hymn', params: { id: sg.id, c: sg.collectionKey, p: String(sg.page) } })}
-                  style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1 }]}
-                >
-                  <LinearGradient
-                    colors={gradient}
-                    start={{ x: 0.1, y: 0 }}
-                    end={{ x: 0.9, y: 1 }}
-                    style={[styles.suggCard, { borderColor: theme.border }, cardShadow(theme.shadow, 'md')]}
+            {/* Un seul cadre ; chaque chant garde son bloc coloré (protestant / catholique). */}
+            <View style={[styles.suggGroup, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'md')]}>
+              {([suggestions.protestanta, suggestions.katolika].filter(Boolean) as HymnSuggestion[]).map((sg) => {
+                const hymn = getHymn(sg.id);
+                const isProt = sg.tradition === 'protestanta';
+                const gradient: [string, string] = isProt
+                  ? [theme.cardTealFrom, theme.cardTealTo]
+                  : [theme.cardPinkFrom, theme.cardPinkTo];
+                const badgeBg = isProt ? theme.teal : theme.accent;
+                return (
+                  <Pressable
+                    key={`${sg.id}-${sg.collectionKey}`}
+                    onPress={() => router.push({ pathname: '/hymn', params: { id: sg.id, c: sg.collectionKey, p: String(sg.page) } })}
+                    style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1 }]}
                   >
-                    <View style={[styles.suggBadge, { backgroundColor: badgeBg }]}>
-                      <Text style={styles.suggBadgeText}>{hymnRef(sg.tradition, sg.collectionKey, sg.page)}</Text>
-                    </View>
-                    <Text style={[styles.suggTitle, { color: theme.text }]} numberOfLines={1}>
-                      {sg.title}
-                    </Text>
-                    {hymn ? (
-                      <Text style={[styles.suggPreview, { color: theme.verse }]} numberOfLines={1}>
-                        {stanzaPreview(hymn).split('\n')[0]}
+                    <LinearGradient
+                      colors={gradient}
+                      start={{ x: 0.1, y: 0 }}
+                      end={{ x: 0.9, y: 1 }}
+                      style={styles.suggItem}
+                    >
+                      <View style={[styles.suggBadge, { backgroundColor: badgeBg }]}>
+                        <Text style={styles.suggBadgeText}>{hymnRef(sg.tradition, sg.collectionKey, sg.page)}</Text>
+                      </View>
+                      <Text style={[styles.suggTitle, { color: theme.text }]} numberOfLines={1}>
+                        {sg.title}
                       </Text>
-                    ) : null}
-                    <View style={[styles.suggPlay, { backgroundColor: theme.primary }, cardShadow(theme.primary, 'md')]}>
-                      <Icon name="arrow-right" size={18} color={theme.onPrimary} strokeWidth={2.2} />
-                    </View>
-                  </LinearGradient>
-                </Pressable>
-              );
-            })}
+                      {hymn ? (
+                        <Text style={[styles.suggPreview, { color: theme.verse }]} numberOfLines={1}>
+                          {stanzaPreview(hymn).split('\n')[0]}
+                        </Text>
+                      ) : null}
+                      <View style={[styles.suggPlaySm, { backgroundColor: theme.primary }]}>
+                        <Icon name="arrow-right" size={16} color={theme.onPrimary} strokeWidth={2.2} />
+                      </View>
+                    </LinearGradient>
+                  </Pressable>
+                );
+              })}
+            </View>
           </>
         )}
       </ScrollView>
@@ -315,6 +318,18 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 12,
     minHeight: 96,
+  },
+  suggGroup: { borderRadius: RADII.xl, borderWidth: 1, padding: 8, gap: 8, marginBottom: 12 },
+  suggItem: { borderRadius: RADII.lg, padding: 14, overflow: 'hidden', minHeight: 88 },
+  suggPlaySm: {
+    position: 'absolute',
+    right: 14,
+    bottom: 14,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   suggBadge: { alignSelf: 'flex-start', paddingVertical: 4, paddingHorizontal: 10, borderRadius: RADII.pill },
   suggBadgeText: { color: '#fff', fontFamily: FONTS.sansExtra, fontSize: 10.5 },
