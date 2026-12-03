@@ -476,32 +476,6 @@ export function StarDivider({ color = NOEL.cranberry, line }: { color?: string; 
   );
 }
 
-/** Couronne de l'Avent : 4 bougies (les `lit` premières allumées) sur du feuillage. */
-export function AdventWreath({ lit }: { lit: number }) {
-  const xs = [2, 30, 56, 82];
-  return (
-    <Svg width={96} height={50} viewBox="0 0 96 50" {...hidden}>
-      {xs.map((x, i) => (
-        <G key={i}>
-          {i < lit && (
-            <>
-              <Circle cx={x + 5} cy={12} r={6} fill="#F3B23A" opacity={0.25} />
-              <Path d={`M${x + 5} 5 C${x + 8} 9 ${x + 8} 12 ${x + 5} 14 C${x + 2} 12 ${x + 2} 9 ${x + 5} 5Z`} fill="#F3B23A" />
-            </>
-          )}
-          <Rect x={x} y={16} width={10} height={25} rx={2} fill={i < lit ? NOEL.cranberry : '#E6D3D6'} />
-        </G>
-      ))}
-      <Ellipse cx={48} cy={44} rx={48} ry={6} fill={NOEL.pine} />
-      <Path d="M10 42 C14 36 22 36 26 42 M60 42 C64 36 72 36 76 42" stroke={NOEL.pine2} strokeWidth={4} strokeLinecap="round" fill="none" />
-      <Circle cx={18} cy={42} r={2.6} fill={NOEL.red} />
-      <Circle cx={44} cy={45} r={2.6} fill={NOEL.red} />
-      <Circle cx={52} cy={44} r={2.6} fill={NOEL.gold} />
-      <Circle cx={70} cy={42} r={2.6} fill={NOEL.red} />
-    </Svg>
-  );
-}
-
 /** Petite forêt enneigée avec cadeaux (bas de l'accueil). */
 export function SnowyForest({ width }: { width: number }) {
   // Largeur encore inconnue au premier rendu (rendu statique web) : rien à dessiner.

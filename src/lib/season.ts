@@ -38,13 +38,17 @@ export function adventWeek(d: Date = new Date()): number | null {
   const year = d.getFullYear();
   const christmas = new Date(year, 11, 25);
   if (startOfDay(d) >= christmas.getTime()) return null;
-  // 4e dimanche de l'Avent = dernier dimanche strictement avant Noël.
-  const back = christmas.getDay() === 0 ? 7 : christmas.getDay();
-  const advent4 = new Date(year, 11, 25 - back);
-  const advent1 = new Date(year, 11, advent4.getDate() - 21);
-  const diff = Math.floor((startOfDay(d) - advent1.getTime()) / DAY);
+  const diff = Math.floor((startOfDay(d) - adventSunday(year, 1).getTime()) / DAY);
   if (diff < 0) return 0;
   return Math.min(4, Math.floor(diff / 7) + 1);
+}
+
+/** Date du n-ième dimanche de l'Avent (1 à 4) de l'année donnée. */
+export function adventSunday(year: number, n: number): Date {
+  // 4e dimanche de l'Avent = dernier dimanche strictement avant Noël.
+  const christmas = new Date(year, 11, 25);
+  const back = christmas.getDay() === 0 ? 7 : christmas.getDay();
+  return new Date(year, 11, 25 - back - 7 * (4 - n));
 }
 
 /** Numéro du jour dans l'année (1 le 1er janvier) et nombre de jours de l'année. */

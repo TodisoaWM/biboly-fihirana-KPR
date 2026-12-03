@@ -4,8 +4,8 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 
 import { Icon } from '@/components/Icon';
 import { ImageSlot } from '@/components/ImageSlot';
+import { AdventCard } from '@/components/noel/AdventCard';
 import {
-  AdventWreath,
   Bauble,
   Bow,
   CandyStripe,
@@ -205,15 +205,7 @@ export default function AndroanyScreen() {
         </View>
 
         {/* Noël : couronne de l'Avent (jusqu'au 24 décembre) */}
-        {noel && advent != null && advent > 0 && (
-          <View style={[styles.advent, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <AdventWreath lit={advent} />
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.adventLabel, { color: theme.accent }]}>{t('advent')}</Text>
-              <Text style={[styles.adventWeek, { color: theme.text }]}>{t(`advent_week_${advent}`)}</Text>
-            </View>
-          </View>
-        )}
+        {noel && advent != null && advent > 0 && <AdventCard week={advent} />}
 
         {/* Taom-baovao : le fil de l'année */}
         {tb && (

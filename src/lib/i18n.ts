@@ -154,6 +154,7 @@ const T: Record<string, Entry> = {
   noel_hymns: { mg: "HIRAN'NY NOELY", fr: 'CHANTS DE NOËL', en: 'CHRISTMAS SONGS' },
   noel_banner: { mg: "Hihira ho an'ilay Zazakely teraka", fr: 'Chanter pour l’Enfant qui est né', en: 'Sing for the Child who is born' },
   advent: { mg: 'ADVENTO', fr: 'AVENT', en: 'ADVENT' },
+  advent_since: { mg: 'Alahady {d}', fr: 'Dimanche {d}', en: 'Sunday {d}' },
   advent_week_1: { mg: 'Herinandro voalohany · Fanantenana', fr: '1re semaine · Espérance', en: 'Week 1 · Hope' },
   advent_week_2: { mg: 'Herinandro faharoa · Fiadanana', fr: '2e semaine · Paix', en: 'Week 2 · Peace' },
   advent_week_3: { mg: 'Herinandro fahatelo · Fifaliana', fr: '3e semaine · Joie', en: 'Week 3 · Joy' },
