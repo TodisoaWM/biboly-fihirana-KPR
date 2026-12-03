@@ -1,24 +1,39 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { ImageSlot } from '@/components/ImageSlot';
+import {
+  AdventWreath,
+  Bauble,
+  Bow,
+  CandyStripe,
+  HangingBaubles,
+  Holly,
+  SnowLayer,
+  SnowyForest,
+  Star,
+  StarDivider,
+} from '@/components/noel/Decor';
 import { Screen } from '@/components/Screen';
 import { getReading } from '@/data/bible';
-import { getHymn, hymnRef, stanzaPreview, suggestHymns, type HymnSuggestion } from '@/data/fihirana';
+import { getHymn, hymnRef, stanzaPreview, suggestChristmasHymns, suggestHymns, type HymnSuggestion } from '@/data/fihirana';
 import { getMofonainaForDate } from '@/data/mofonaina';
 import { getDailyPsalm, PSALM_BOOK } from '@/data/salamo';
 import { birthdayMessage, birthdaysOn } from '@/lib/birthdays';
 import { useDailyTitle } from '@/lib/dailyTitle';
 import { useI18n } from '@/lib/i18n';
 import { useProfile } from '@/lib/profile';
-import { FONTS, RADII, SPACING } from '@/theme/colors';
+import { adventWeek, daysUntilChristmas } from '@/lib/season';
+import { FONTS, NOEL, RADII, SPACING } from '@/theme/colors';
 import { cardShadow } from '@/theme/elevation';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function AndroanyScreen() {
-  const { theme, heroImage, heroBlur } = useTheme();
+  const { theme, heroImage, heroBlur, season } = useTheme();
+  const noel = season === 'noel';
+  const { width: winW } = useWindowDimensions();
   const router = useRouter();
   const { t, weekday, dayLabel, language } = useI18n();
   const profile = useProfile();
@@ -34,7 +49,14 @@ export default function AndroanyScreen() {
   const referenceLabel = reading?.label ?? entry.reference;
   const excerpt = reading?.verses[0]?.text ? `« ${reading.verses[0].text} »` : '';
 
-  const suggestions = suggestHymns();
+  const suggestions = noel ? suggestChristmasHymns() : suggestHymns();
+
+  // Noël : compte à rebours et semaine de l'Avent.
+  const now = new Date();
+  const dLeft = daysUntilChristmas(now);
+  const countdown =
+    dLeft > 1 ? t('noel_countdown').replace('{n}', String(dLeft)) : dLeft === 1 ? t('noel_tomorrow') : dLeft === 0 ? t('noel_today') : t('noel_after');
+  const advent = adventWeek(now);
   const psalm = getDailyPsalm();
 
   const openReading = () => router.push({ pathname: '/mofonaina', params: { date: entry.date } });
@@ -55,6 +77,15 @@ export default function AndroanyScreen() {
               {firstName ? `${t('hello')},\n${firstName}` : `${t('hello')}!`}
             </Text>
           </View>
+          {noel && (
+            <HangingBaubles
+              style={styles.headerBaubles}
+              items={[
+                [0, 30, 22, NOEL.cranberry],
+                [30, 12, 16, NOEL.pine],
+              ]}
+            />
+          )}
           <Pressable
             onPress={() => router.push('/settings')}
             style={[styles.avatar, { backgroundColor: theme.surfaceAlt, borderColor: theme.surface }]}
@@ -62,6 +93,7 @@ export default function AndroanyScreen() {
             <ImageSlot source={profile.photoUri} style={styles.avatarImg} accessibilityLabel="Sary">
               <Icon name="sunrise" size={22} color={theme.primary} />
             </ImageSlot>
+            {noel && <Holly width={30} style={styles.avatarHolly} />}
           </Pressable>
         </View>
 
@@ -87,6 +119,13 @@ export default function AndroanyScreen() {
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           />
+          {noel && <SnowLayer width={winW - SPACING.xl * 2} height={166} color="#FFFFFF" density={2.2} opacity={0.55} />}
+          {noel && !isBirthday && (
+            <View style={[styles.countdown, { backgroundColor: NOEL.cranberry }]} pointerEvents="none">
+              <Icon name="gift" size={12} color="#FFFFFF" strokeWidth={2.2} />
+              <Text style={styles.countdownText}>{countdown}</Text>
+            </View>
+          )}
           <View style={[styles.heroTitleWrap, isBirthday && styles.birthdayTitleWrap]} pointerEvents="none">
             {isBirthday && (
               <View style={[styles.birthdayBadge, { backgroundColor: theme.gold }]}>
@@ -105,8 +144,24 @@ export default function AndroanyScreen() {
           </View>
         </View>
 
+        {/* Noël : couronne de l'Avent (jusqu'au 24 décembre) */}
+        {noel && advent != null && advent > 0 && (
+          <View style={[styles.advent, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <AdventWreath lit={advent} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.adventLabel, { color: theme.accent }]}>{t('advent')}</Text>
+              <Text style={[styles.adventWeek, { color: theme.text }]}>{t(`advent_week_${advent}`)}</Text>
+            </View>
+          </View>
+        )}
+
         {/* Carte Mofon'aina du jour */}
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'lg')]}>
+          {noel && (
+            <View style={styles.cardStripe} pointerEvents="none">
+              <CandyStripe width={winW} height={6} />
+            </View>
+          )}
           <View style={styles.cardTop}>
             <Text style={[styles.cardLabel, { color: theme.textFaint }]}>{t('today_label')}</Text>
             <View style={[styles.dot, { backgroundColor: theme.primary }]} />
@@ -124,16 +179,37 @@ export default function AndroanyScreen() {
             onPress={openReading}
             style={[styles.cta, { backgroundColor: theme.primary, shadowColor: theme.primary }]}
           >
+            {noel && <Star size={14} color={NOEL.goldSoft} />}
             <Text style={[styles.ctaText, { color: theme.onPrimary }]}>{t('read_today')}</Text>
             <Icon name="arrow-right" size={18} color={theme.onPrimary} strokeWidth={2.2} />
           </Pressable>
+          {noel && <Holly width={60} style={styles.cardHolly} />}
+          {noel && (
+            <HangingBaubles
+              style={styles.cardBaubles}
+              items={[
+                [0, 6, 16, NOEL.gold],
+                [22, 0, 12, NOEL.cranberry],
+              ]}
+            />
+          )}
         </View>
 
-        {/* Salamo atolotra : un Psaume par jour, les 150 sans répétition par cycle */}
-        <View style={styles.suggHead}>
-          <View style={[styles.suggHeadDot, { backgroundColor: theme.primary }]}>
-            <Icon name="book" size={13} color={theme.onPrimary} strokeWidth={2} />
+        {noel && (
+          <View style={{ marginTop: 22 }}>
+            <StarDivider color={theme.accent} line={theme.border} />
           </View>
+        )}
+
+        {/* Salamo atolotra : un Psaume par jour, les 150 sans répétition par cycle */}
+        <View style={[styles.suggHead, noel && { marginTop: 18 }]}>
+          {noel ? (
+            <Bauble size={20} color={theme.primary} />
+          ) : (
+            <View style={[styles.suggHeadDot, { backgroundColor: theme.primary }]}>
+              <Icon name="book" size={13} color={theme.onPrimary} strokeWidth={2} />
+            </View>
+          )}
           <Text style={[styles.suggLabel, { color: theme.primary }]}>{t('psalm_suggestion')}</Text>
         </View>
         <Pressable
@@ -141,6 +217,7 @@ export default function AndroanyScreen() {
           style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1 }]}
         >
           <View style={[styles.suggCard, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'md')]}>
+            {noel && <View style={[styles.ribbon, { backgroundColor: NOEL.red }]} pointerEvents="none" />}
             <View style={[styles.suggBadge, { backgroundColor: theme.primary }]}>
               <Text style={[styles.suggBadgeText, { color: theme.onPrimary }]}>
                 {psalm.verseCount} {t('verses_lc')}
@@ -158,19 +235,29 @@ export default function AndroanyScreen() {
               <Icon name="arrow-right" size={18} color={theme.onPrimary} strokeWidth={2.2} />
             </View>
           </View>
+          {noel && <Bow width={52} style={styles.bow} />}
         </Pressable>
 
         {/* Proposition de chant du jour (protestant + catholique) */}
         {(suggestions.protestanta || suggestions.katolika) && (
           <>
             <View style={styles.suggHead}>
-              <View style={[styles.suggHeadDot, { backgroundColor: theme.accent }]}>
-                <Icon name="music" size={13} color={theme.onPrimary} strokeWidth={2} />
-              </View>
-              <Text style={[styles.suggLabel, { color: theme.accent }]}>{t('song_suggestion')}</Text>
+              {noel ? (
+                <Bauble size={20} color={theme.accent} />
+              ) : (
+                <View style={[styles.suggHeadDot, { backgroundColor: theme.accent }]}>
+                  <Icon name="music" size={13} color={theme.onPrimary} strokeWidth={2} />
+                </View>
+              )}
+              <Text style={[styles.suggLabel, { color: theme.accent }]}>{t(noel ? 'noel_hymns' : 'song_suggestion')}</Text>
             </View>
             {/* Un seul cadre ; chaque chant garde son bloc coloré (protestant / catholique). */}
-            <View style={[styles.suggGroup, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'md')]}>
+            <View style={[styles.suggGroup, noel && { paddingTop: 14 }, { backgroundColor: theme.surface, borderColor: theme.border }, cardShadow(theme.shadow, 'md')]}>
+              {noel && (
+                <View style={styles.cardStripe} pointerEvents="none">
+                  <CandyStripe width={winW} height={6} colors={[NOEL.pine, '#FFFFFF', NOEL.cranberry, '#FFFFFF']} />
+                </View>
+              )}
               {([suggestions.protestanta, suggestions.katolika].filter(Boolean) as HymnSuggestion[]).map((sg) => {
                 const hymn = getHymn(sg.id);
                 const isProt = sg.tradition === 'protestanta';
@@ -208,8 +295,16 @@ export default function AndroanyScreen() {
                   </Pressable>
                 );
               })}
+              {noel && <Holly width={56} style={styles.groupHolly} />}
             </View>
           </>
+        )}
+
+        {/* Noël : petite forêt enneigée en bas de page */}
+        {noel && (
+          <View style={styles.forest}>
+            <SnowyForest width={winW} />
+          </View>
         )}
       </ScrollView>
     </Screen>
@@ -319,6 +414,48 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     minHeight: 96,
   },
+  headerBaubles: { position: 'absolute', right: 74, top: -22 },
+  avatarHolly: { position: 'absolute', left: -12, top: -12 },
+  countdown: {
+    position: 'absolute',
+    left: 16,
+    top: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
+    borderRadius: RADII.pill,
+  },
+  countdownText: { color: '#FFFFFF', fontFamily: FONTS.sansExtra, fontSize: 11, letterSpacing: 0.4 },
+  advent: {
+    marginTop: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  adventLabel: { fontFamily: FONTS.sansExtra, fontSize: 11, letterSpacing: 1.2 },
+  adventWeek: { fontFamily: FONTS.sansBold, fontSize: 13.5, marginTop: 2 },
+  cardStripe: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    height: 6,
+    overflow: 'hidden',
+    borderTopLeftRadius: RADII.xl,
+    borderTopRightRadius: RADII.xl,
+  },
+  cardHolly: { position: 'absolute', right: -10, top: -16 },
+  cardBaubles: { position: 'absolute', right: 58, top: 4 },
+  ribbon: { position: 'absolute', top: 0, bottom: 0, right: 74, width: 12, opacity: 0.9 },
+  bow: { position: 'absolute', right: 54, top: -16 },
+  groupHolly: { position: 'absolute', left: -12, top: -16 },
+  forest: { marginTop: 18, marginHorizontal: -SPACING.xl, marginBottom: -SPACING.xl },
   suggGroup: { borderRadius: RADII.xl, borderWidth: 1, padding: 8, gap: 8, marginBottom: 12 },
   suggItem: { borderRadius: RADII.lg, padding: 14, overflow: 'hidden', minHeight: 88 },
   suggPlaySm: {

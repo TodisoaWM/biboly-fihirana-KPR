@@ -99,6 +99,79 @@ export const DARK: Palette = {
   shadow: 'rgba(0,0,0,0.45)',
 };
 
+/**
+ * Thème de Noël (décembre) — remplace l'ambiance de l'image du jour.
+ * Sapin pour les actions, cranberry pour les accents, or pour le décor.
+ */
+export const NOEL_LIGHT: Partial<Palette> = {
+  bg: '#FBF5EA',
+  bg2: '#F3EADB',
+  surface: '#FFFFFF',
+  surfaceAlt: '#F1EADF',
+  chipBg: '#E8EFE9',
+  chipText: '#1E4034',
+  tabActiveBg: '#E8EFE9',
+  text: '#1F1B16',
+  textMuted: '#6B6257',
+  textFaint: '#857A6C',
+  verse: '#3B342C',
+  primary: '#1E4034',
+  onPrimary: '#FFFFFF',
+  accent: '#A32638',
+  teal: '#2E6B4F',
+  gold: '#C9973A',
+  border: '#EADFCB',
+  heroFrom: '#2D5A47',
+  heroTo: '#12291F',
+  cardPinkFrom: '#F6E1E3',
+  cardPinkTo: '#F7EEE4',
+  cardTealFrom: '#E8EFE9',
+  cardTealTo: '#F4F1E6',
+  shadow: 'rgba(60,40,20,0.22)',
+};
+
+export const NOEL_DARK: Partial<Palette> = {
+  bg: '#0F1F18',
+  bg2: '#162A21',
+  surface: '#1B3329',
+  surfaceAlt: '#173027',
+  chipBg: '#24463A',
+  chipText: '#CFE6D8',
+  tabActiveBg: '#24463A',
+  text: '#F7F0E2',
+  textMuted: '#B8AE9C',
+  textFaint: '#9C927F',
+  verse: '#D9D0BF',
+  primary: '#2E7A55',
+  onPrimary: '#FFFFFF',
+  accent: '#D9485C',
+  teal: '#4E9C78',
+  gold: '#E9C979',
+  border: 'rgba(255,255,255,0.12)',
+  heroFrom: '#2D5A47',
+  heroTo: '#0C1E16',
+  cardPinkFrom: '#3A2228',
+  cardPinkTo: '#2A2420',
+  cardTealFrom: '#1F3A2E',
+  cardTealTo: '#22302A',
+  shadow: 'rgba(0,0,0,0.5)',
+};
+
+/** Couleurs fixes des décorations de Noël (guirlandes, houx, boules…). */
+export const NOEL = {
+  pine: '#1E4034',
+  pine2: '#2E6B4F',
+  night: '#12291F',
+  red: '#C8243A',
+  cranberry: '#A32638',
+  gold: '#E2B53E',
+  goldSoft: '#E9C979',
+  blue: '#5C9BD1',
+  green: '#3C8C63',
+  snow: '#FFFFFF',
+  wood: '#5A3A22',
+} as const;
+
 /** Accents proposés dans « Loko fototra » (réglages). */
 export const ACCENTS = ['#3A718C', '#5EA3A6', '#F0BEBE', '#C77F86', '#E7C86A'] as const;
 export type Accent = (typeof ACCENTS)[number];

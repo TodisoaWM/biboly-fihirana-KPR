@@ -145,6 +145,19 @@ const T: Record<string, Entry> = {
   },
   calendar_year: { mg: 'TETIANDRO 2026', fr: 'CALENDRIER 2026', en: '2026 CALENDAR' },
   days_uc: { mg: 'ANDRO', fr: 'JOURS', en: 'DAYS' },
+
+  // Noël (saison de décembre)
+  noel_countdown: { mg: '{n} andro sisa dia Noely', fr: 'Plus que {n} jours avant Noël', en: '{n} days until Christmas' },
+  noel_tomorrow: { mg: 'Rahampitso dia Noely', fr: 'Noël, c’est demain', en: 'Christmas is tomorrow' },
+  noel_today: { mg: 'Noely sambatra!', fr: 'Joyeux Noël !', en: 'Merry Christmas!' },
+  noel_after: { mg: 'Arahaba tratry ny Noely', fr: 'Joyeuses fêtes de Noël', en: 'Christmas greetings' },
+  noel_hymns: { mg: "HIRAN'NY NOELY", fr: 'CHANTS DE NOËL', en: 'CHRISTMAS SONGS' },
+  noel_banner: { mg: "Hihira ho an'ilay Zazakely teraka", fr: 'Chanter pour l’Enfant qui est né', en: 'Sing for the Child who is born' },
+  advent: { mg: 'ADVENTO', fr: 'AVENT', en: 'ADVENT' },
+  advent_week_1: { mg: 'Herinandro voalohany · Fanantenana', fr: '1re semaine · Espérance', en: 'Week 1 · Hope' },
+  advent_week_2: { mg: 'Herinandro faharoa · Fiadanana', fr: '2e semaine · Paix', en: 'Week 2 · Peace' },
+  advent_week_3: { mg: 'Herinandro fahatelo · Fifaliana', fr: '3e semaine · Joie', en: 'Week 3 · Joy' },
+  advent_week_4: { mg: 'Herinandro fahefatra · Fitiavana', fr: '4e semaine · Amour', en: 'Week 4 · Love' },
 };
 
 const LANG_NAME: Record<Lang, string> = { mg: 'Malagasy', fr: 'Français', en: 'English' };

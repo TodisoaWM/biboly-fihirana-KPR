@@ -1,25 +1,29 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { Bauble, CandyStripe, HangingBaubles, Holly, SnowLayer, Star } from '@/components/noel/Decor';
 import { ProfileButton } from '@/components/ProfileButton';
 import { Screen } from '@/components/Screen';
 import {
+  christmasHymns,
   COLLECTIONS,
   getHymn,
   hymnRef,
   stanzaPreview,
+  suggestChristmasHymns,
   suggestHymns,
   type HymnSuggestion,
 } from '@/data/fihirana';
 import { useI18n } from '@/lib/i18n';
-import { FONTS, RADII, SPACING } from '@/theme/colors';
+import { FONTS, NOEL, RADII, SPACING } from '@/theme/colors';
 import { cardShadow } from '@/theme/elevation';
 import { useTheme } from '@/theme/ThemeProvider';
 
 function CollectionCard({ name, count, accent, k }: { name: string; count: number; accent: string; k: string }) {
-  const { theme } = useTheme();
+  const { theme, season } = useTheme();
+  const noel = season === 'noel';
   const { t } = useI18n();
   const router = useRouter();
 
@@ -32,6 +36,11 @@ function CollectionCard({ name, count, accent, k }: { name: string; count: numbe
         cardShadow(theme.shadow, 'sm'),
       ]}
     >
+      {noel && (
+        <View style={styles.collStripe} pointerEvents="none">
+          <CandyStripe width={420} height={5} colors={[accent, '#FFFFFF']} />
+        </View>
+      )}
       <View style={[styles.collIcon, { backgroundColor: accent }]}>
         <Icon name="music" size={18} color={theme.onPrimary} strokeWidth={1.9} />
       </View>
@@ -84,7 +93,18 @@ export default function FihiranaScreen() {
   const { t } = useI18n();
   const router = useRouter();
 
-  const suggestions = suggestHymns();
+  const { season } = useTheme();
+  const noel = season === 'noel';
+  const { width: winW } = useWindowDimensions();
+  const suggestions = noel ? suggestChristmasHymns() : suggestHymns();
+  // Bandeau de Noël : quelques grands classiques (FFPM) + deux chants catholiques.
+  const FAVORITES = [57, 58, 65, 67];
+  const noelChips = noel
+    ? [
+        ...christmasHymns('protestanta').filter((h) => FAVORITES.includes(h.page)),
+        ...christmasHymns('katolika').slice(0, 2),
+      ]
+    : [];
 
   const protestanta = COLLECTIONS.filter((c) => c.tradition === 'protestanta');
   const katolika = COLLECTIONS.filter((c) => c.tradition === 'katolika');
@@ -95,6 +115,16 @@ export default function FihiranaScreen() {
         <View style={styles.headerRow}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.title, { color: theme.text }]}>Fihirana</Text>
+            {noel && (
+              <HangingBaubles
+                style={styles.titleBaubles}
+                items={[
+                  [0, 14, 18, NOEL.pine],
+                  [26, 30, 24, NOEL.cranberry],
+                  [58, 8, 14, NOEL.gold],
+                ]}
+              />
+            )}
             <Text style={[styles.subtitle, { color: theme.textMuted }]}>{t('hymns_subtitle')}</Text>
           </View>
           <Pressable
@@ -113,12 +143,44 @@ export default function FihiranaScreen() {
         >
           <Icon name="search" size={19} color={theme.textFaint} strokeWidth={2} />
           <Text style={[styles.searchPlaceholder, { color: theme.textFaint }]}>{t('search_hymn_ph')}</Text>
+          {noel && <Holly width={34} style={styles.searchHolly} />}
         </Pressable>
+
+        {/* Noël : bandeau des chants de Noël */}
+        {noel && noelChips.length > 0 && (
+          <LinearGradient
+            colors={['#2D5A47', NOEL.pine, NOEL.night]}
+            start={{ x: 0.9, y: 0 }}
+            end={{ x: 0.1, y: 1 }}
+            style={styles.banner}
+          >
+            <SnowLayer width={winW - SPACING.xl * 2} height={220} color="#FFFFFF" density={1.4} opacity={0.4} />
+            <Star size={44} color={NOEL.goldSoft} style={styles.bannerStar} />
+            <Text style={[styles.bannerLabel, { color: NOEL.goldSoft }]}>{t('noel_hymns')}</Text>
+            <Text style={styles.bannerTitle}>{t('noel_banner')}</Text>
+            <View style={styles.chips}>
+              {noelChips.map((h) => (
+                <Pressable
+                  key={`${h.id}-${h.collectionKey}`}
+                  onPress={() => router.push({ pathname: '/hymn', params: { id: h.id, c: h.collectionKey, p: String(h.page) } })}
+                  style={({ pressed }) => [styles.chip, { opacity: pressed ? 0.8 : 1 }]}
+                >
+                  <Text style={styles.chipText} numberOfLines={1}>
+                    {h.tradition === 'protestanta' ? `${h.page} · ` : ''}
+                    {h.title.replace(/[,;!]\s*$/, '')}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </LinearGradient>
+        )}
 
         {/* Proposition du jour : un chant protestant + un chant catholique */}
         {(suggestions.protestanta || suggestions.katolika) && (
           <>
-            <Text style={[styles.sectionLabel, { color: theme.textFaint }]}>{t('song_suggestion')}</Text>
+            <Text style={[styles.sectionLabel, { color: noel ? theme.accent : theme.textFaint }]}>
+              {t('song_suggestion')}
+            </Text>
             {suggestions.protestanta && (
               <SuggestionCard s={suggestions.protestanta} gradient={[theme.cardTealFrom, theme.cardTealTo]} badgeBg={theme.teal} />
             )}
@@ -128,12 +190,18 @@ export default function FihiranaScreen() {
           </>
         )}
 
-        <Text style={[styles.sectionLabel, { color: theme.textFaint }]}>{t('protestant')}</Text>
+        <View style={styles.labelRow}>
+          {noel && <Bauble size={14} color={theme.teal} />}
+          <Text style={[styles.sectionLabel, { color: theme.textFaint }]}>{t('protestant')}</Text>
+        </View>
         {protestanta.map((c) => (
           <CollectionCard key={c.key} k={c.key} name={c.name} count={c.count} accent={theme.teal} />
         ))}
 
-        <Text style={[styles.sectionLabel, { color: theme.textFaint }]}>{t('catholic')}</Text>
+        <View style={styles.labelRow}>
+          {noel && <Bauble size={14} color={theme.accent} />}
+          <Text style={[styles.sectionLabel, { color: theme.textFaint }]}>{t('catholic')}</Text>
+        </View>
         {katolika.map((c) => (
           <CollectionCard key={c.key} k={c.key} name={c.name} count={c.count} accent={theme.accent} />
         ))}
@@ -175,6 +243,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  titleBaubles: { position: 'absolute', left: 148, top: -18 },
+  searchHolly: { position: 'absolute', left: -10, top: -12 },
+  banner: { marginTop: 18, borderRadius: RADII.xl, padding: 18, overflow: 'hidden' },
+  bannerStar: { position: 'absolute', right: 16, top: 12 },
+  bannerLabel: { fontFamily: FONTS.sansExtra, fontSize: 11, letterSpacing: 1.2 },
+  bannerTitle: { fontFamily: FONTS.display, fontSize: 19, lineHeight: 24, color: '#FFF8E6', marginTop: 6, marginBottom: 14, maxWidth: '75%' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(233,201,121,0.5)',
+    backgroundColor: 'rgba(18,41,31,0.6)',
+    justifyContent: 'center',
+    maxWidth: '100%',
+  },
+  chipText: { color: '#FFF8E6', fontFamily: FONTS.sansBold, fontSize: 12.5 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  collStripe: { position: 'absolute', left: 0, right: 0, top: 0, height: 5, overflow: 'hidden', borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   coll: {
     flexDirection: 'row',
     alignItems: 'center',

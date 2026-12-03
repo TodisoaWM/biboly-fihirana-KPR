@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useI18n } from '@/lib/i18n';
@@ -7,6 +7,7 @@ import { FONTS, RADII } from '@/theme/colors';
 import { cardShadow } from '@/theme/elevation';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Icon, IconName } from './Icon';
+import { BeadGarland, Star } from './noel/Decor';
 
 /** Hauteur de la pilule de l'onglet actif (sert aussi a calculer son rayon). */
 const PILL_H = 34;
@@ -35,7 +36,9 @@ type TabBarProps = {
  * déclenche une LayoutAnimation native (légère, pas de lib d'animation dédiée).
  */
 export function TabBar({ state, navigation }: TabBarProps) {
-  const { theme } = useTheme();
+  const { theme, season } = useTheme();
+  const noel = season === 'noel';
+  const { width } = useWindowDimensions();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const bottomGap = Math.max(insets.bottom, Platform.OS === 'web' ? 14 : 10);
@@ -52,6 +55,12 @@ export function TabBar({ state, navigation }: TabBarProps) {
         },
       ]}
     >
+      {/* Noël : guirlande de perles le long du bord supérieur */}
+      {noel && (
+        <View pointerEvents="none" style={styles.beads}>
+          <BeadGarland width={width - 60} />
+        </View>
+      )}
       {state.routes.map((route: TabRoute, index: number) => {
         const cfg = TABS[route.name];
         if (!cfg) return null;
@@ -73,12 +82,16 @@ export function TabBar({ state, navigation }: TabBarProps) {
           >
             {/* backgroundColor toujours defini (transparent au repos) : voir styles.pill. */}
             <View style={[styles.pill, { backgroundColor: focused ? theme.primary : 'transparent' }]}>
-              <Icon
-                name={cfg.icon}
-                size={18}
-                color={focused ? theme.onPrimary : theme.textFaint}
-                strokeWidth={1.8}
-              />
+              {noel && focused && route.name === 'index' ? (
+                <Star size={17} color={theme.gold} />
+              ) : (
+                <Icon
+                  name={cfg.icon}
+                  size={18}
+                  color={focused ? theme.onPrimary : theme.textFaint}
+                  strokeWidth={1.8}
+                />
+              )}
               {focused && (
                 <Text
                   numberOfLines={1}
@@ -107,6 +120,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   item: { alignItems: 'center', justifyContent: 'center' },
+  beads: { position: 'absolute', left: 30, top: -2 },
   // La pilule garde un backgroundColor en permanence ('transparent' au repos).
   // Sans lui, Android n'a pas de drawable de fond au montage : la couleur ajoutee
   // plus tard, quand l'onglet devient actif, arrivait sur un drawable neuf sans

@@ -161,3 +161,50 @@ export function suggestHymns(seed = daySeed()): { protestanta?: HymnSuggestion; 
     katolika: pickSuggestion('katolika', seed + 13),
   };
 }
+
+// ─────────────────────────── Noël ───────────────────────────
+
+/** Section « Noely » du FFPM (fahaterahan'i Jesosy). */
+const FFPM_NOEL = { from: 57, to: 82 };
+/** Mots-clés de Noël (titre ou début de la 1re strophe), pour les recueils sans section. */
+const NOEL_RE = /\b(noely|betlehema|betilehema|mesia)\b|alina masina|tranon'omby|tonga zazakely/i;
+
+function isChristmasHymn(h: Hymn): boolean {
+  if (h.title.startsWith('(')) return false; // chant sans paroles (ex. « (Maintimolaly) »)
+  if (h.tradition === 'protestanta') {
+    return h.places.some((p) => p.c === 'ffpm' && p.p >= FFPM_NOEL.from && p.p <= FFPM_NOEL.to);
+  }
+  const start = (h.verses[0]?.t ?? '').split('\n').slice(0, 2).join(' ');
+  return NOEL_RE.test(h.title) || NOEL_RE.test(start);
+}
+
+let NOEL_POOL: Record<Tradition, HymnSuggestion[]> | null = null;
+
+function christmasPool(): Record<Tradition, HymnSuggestion[]> {
+  if (NOEL_POOL) return NOEL_POOL;
+  const pool: Record<Tradition, HymnSuggestion[]> = { protestanta: [], katolika: [] };
+  for (const h of HYMNS) {
+    if (!isChristmasHymn(h)) continue;
+    // Côté protestant, comme la proposition habituelle : FFPM et Fanampiny seulement.
+    const pl = h.tradition === 'protestanta' ? h.places.find((p) => p.c === 'ffpm') : h.places[0];
+    if (!pl) continue;
+    pool[h.tradition].push({ id: h.id, title: h.title, page: pl.p, collectionKey: pl.c, tradition: h.tradition });
+  }
+  pool.protestanta.sort((a, b) => a.page - b.page);
+  NOEL_POOL = pool;
+  return pool;
+}
+
+/** Chants de Noël d'une tradition (FFPM par numéro). */
+export function christmasHymns(tradition: Tradition): HymnSuggestion[] {
+  return christmasPool()[tradition];
+}
+
+/** Proposition du jour en décembre : un chant de Noël protestant + un catholique. */
+export function suggestChristmasHymns(seed = daySeed()): { protestanta?: HymnSuggestion; katolika?: HymnSuggestion } {
+  const { protestanta, katolika } = christmasPool();
+  return {
+    protestanta: protestanta.length ? protestanta[seed % protestanta.length] : undefined,
+    katolika: katolika.length ? katolika[(seed * 7 + 3) % katolika.length] : undefined,
+  };
+}

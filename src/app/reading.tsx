@@ -1,11 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { FavButton } from '@/components/FavButton';
 import { HomeButton } from '@/components/HomeButton';
 import { Icon } from '@/components/Icon';
+import { BeadGarland, CandyStripe, Holly, Star } from '@/components/noel/Decor';
 import { ProfileButton } from '@/components/ProfileButton';
 import { Screen } from '@/components/Screen';
 import { TextSizeControl } from '@/components/TextSizeControl';
@@ -16,7 +17,9 @@ import { FONTS, HEADER, RADII } from '@/theme/colors';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function ReadingScreen() {
-  const { theme, fontScale } = useTheme();
+  const { theme, fontScale, season } = useTheme();
+  const noel = season === 'noel';
+  const { width: winW } = useWindowDimensions();
   const { t } = useI18n();
   const router = useRouter();
   const params = useLocalSearchParams<{ book?: string; chapter?: string; v?: string; vEnd?: string }>();
@@ -95,14 +98,18 @@ export default function ReadingScreen() {
           <HomeButton />
         </View>
         <Pressable style={styles.topCenter} onPress={() => router.push({ pathname: '/chapters', params: { book: bookCode } })}>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.7}
-            style={[styles.bookTitle, { color: theme.text }]}
-          >
-            {book?.name ?? bookCode} {chapter}
-          </Text>
+          <View style={styles.titleRow}>
+            {noel && <Star size={11} color={theme.gold} />}
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={[styles.bookTitle, { color: theme.text, flexShrink: 1 }]}
+            >
+              {book?.name ?? bookCode} {chapter}
+            </Text>
+            {noel && <Star size={11} color={theme.gold} />}
+          </View>
           <Text numberOfLines={1} style={[styles.bookSub, { color: theme.textFaint }]}>
             {(book ? (book.testament === 'TT' ? t('ot') : t('nt')) : '').toUpperCase()} · {t('chapter_word')} {chapter}
           </Text>
@@ -111,6 +118,11 @@ export default function ReadingScreen() {
           <FavButton fav={{ type: 'bible', ref: `${bookCode} ${chapter}`, label: `${book?.name ?? bookCode} ${chapter}` }} />
           <ProfileButton />
         </View>
+        {noel && (
+          <View style={styles.topStripe} pointerEvents="none">
+            <CandyStripe width={winW} height={4} />
+          </View>
+        )}
       </View>
 
       {/* Bandeau « versets choisis » */}
@@ -132,16 +144,24 @@ export default function ReadingScreen() {
             const isStart = vStart != null && v.n === vStart;
             return (
               <View key={v.n} nativeID={`v-${v.n}`} ref={isStart ? startVerseRef : undefined}>
-                {v.headings?.map((h, i) => (
-                  <Text key={i} style={[styles.heading, { color: theme.primary }]}>
-                    {h}
-                  </Text>
-                ))}
+                {v.headings?.map((h, i) =>
+                  noel ? (
+                    <View key={i} style={styles.noelHeading}>
+                      <Holly width={30} />
+                      <Text style={[styles.heading, styles.noelHeadingText, { color: theme.accent }]}>{h}</Text>
+                    </View>
+                  ) : (
+                    <Text key={i} style={[styles.heading, { color: theme.primary }]}>
+                      {h}
+                    </Text>
+                  ),
+                )}
                 <View style={hi ? [styles.hiWrap, { backgroundColor: theme.chipBg, borderLeftColor: theme.primary }] : styles.plainWrap}>
                   <Text style={[styles.verse, { color: hi ? theme.text : theme.verse, fontSize: verseSize, lineHeight: verseSize * 1.85 }]}>
                     <Text style={[styles.verseNum, { color: hi ? theme.primary : theme.accent }]}>{v.n} </Text>
                     {v.text}
                   </Text>
+                  {noel && isStart && <Star size={18} color={theme.gold} style={styles.hiStar} />}
                 </View>
               </View>
             );
@@ -152,6 +172,11 @@ export default function ReadingScreen() {
 
       {/* Barre de navigation de chapitre */}
       <View style={[styles.bottomBar, { backgroundColor: theme.surface, borderTopColor: theme.border }]}>
+        {noel && (
+          <View style={styles.bottomBeads} pointerEvents="none">
+            <BeadGarland width={winW} />
+          </View>
+        )}
         <Pressable
           disabled={!hasPrev}
           onPress={() => goto(chapter - 1)}
@@ -194,6 +219,12 @@ const styles = StyleSheet.create({
   leftCluster: { flexDirection: 'row', alignItems: 'center', gap: HEADER.gap, flexShrink: 0 },
   topCenter: { alignItems: 'center', flex: 1 },
   rightCluster: { flexDirection: 'row', alignItems: 'center', gap: HEADER.gap, flexShrink: 0 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
+  topStripe: { position: 'absolute', left: 0, right: 0, bottom: -4, height: 4, overflow: 'hidden' },
+  noelHeading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  noelHeadingText: { flex: 1 },
+  hiStar: { position: 'absolute', right: -6, top: -9 },
+  bottomBeads: { position: 'absolute', left: 0, top: -8 },
   bookTitle: { fontFamily: FONTS.display, fontSize: 21 },
   bookSub: { fontFamily: FONTS.sansBold, fontSize: 10, letterSpacing: 0.5, marginTop: 2 },
   refBanner: {

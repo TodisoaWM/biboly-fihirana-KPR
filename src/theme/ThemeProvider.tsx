@@ -2,7 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { Accent, DARK, LIGHT, onColorFor, Palette, ThemeName } from './colors';
+import { seasonForDate, type Season } from '@/lib/season';
+
+import { Accent, DARK, LIGHT, NOEL_DARK, NOEL_LIGHT, onColorFor, Palette, ThemeName } from './colors';
 import { DATED_HERO_KEYS, HERO_KEYS, HERO_THEMES, NOEL_HERO_KEYS } from './heroThemes.generated';
 
 type Mode = 'light' | 'dark' | 'system';
@@ -19,6 +21,8 @@ type ThemeContextValue = {
   heroImage: number | null;
   heroBlur: string | undefined;
   heroLabel: string | undefined;
+  /** Saison en cours (Noël en décembre…), null le reste de l'année. */
+  season: Season | null;
   setMode: (m: Mode) => void;
   setAccentOverride: (a: Accent | null) => void;
   setFontScale: (s: number) => void;
@@ -47,7 +51,12 @@ function heroKeyForDate(d = new Date()): string | null {
   return HERO_KEYS[day % HERO_KEYS.length];
 }
 
-function buildTheme(scheme: ThemeName, heroKey: string | null, accentOverride: Accent | null): Palette {
+function buildTheme(
+  scheme: ThemeName,
+  heroKey: string | null,
+  accentOverride: Accent | null,
+  season: Season | null,
+): Palette {
   const base = scheme === 'dark' ? DARK : LIGHT;
   const hero = heroKey ? HERO_THEMES[heroKey] : null;
 
@@ -55,6 +64,10 @@ function buildTheme(scheme: ThemeName, heroKey: string | null, accentOverride: A
   if (hero) {
     const amb = scheme === 'dark' ? hero.dark : hero.light;
     out = { ...out, ...amb, primary: hero.primary, accent: hero.accent, onPrimary: hero.onPrimary };
+  }
+  // Saison : sa palette passe devant l'ambiance de l'image du jour.
+  if (season === 'noel') {
+    out = { ...out, ...(scheme === 'dark' ? NOEL_DARK : NOEL_LIGHT) };
   }
   if (accentOverride) {
     out = { ...out, primary: accentOverride, onPrimary: onColorFor(accentOverride) };
@@ -69,6 +82,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [fontScale, setFontScaleState] = useState(1);
   // L'image héro n'est plus choisie par l'utilisateur : elle change chaque jour.
   const [heroKey, setHeroKey] = useState<string | null>(() => heroKeyForDate());
+  const [season, setSeason] = useState<Season | null>(() => seasonForDate());
 
   useEffect(() => {
     (async () => {
@@ -86,9 +100,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
-  // Recalcule l'ambiance du jour si l'app reste ouverte au changement de date.
+  // Recalcule l'ambiance et la saison si l'app reste ouverte au changement de
+  // date (vérifié chaque minute : la saison bascule juste après minuit).
   useEffect(() => {
-    const id = setInterval(() => setHeroKey(heroKeyForDate()), 60 * 60 * 1000);
+    const id = setInterval(() => {
+      setHeroKey(heroKeyForDate());
+      setSeason(seasonForDate());
+    }, 60 * 1000);
     return () => clearInterval(id);
   }, []);
 
@@ -115,8 +133,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const scheme: ThemeName = mode === 'system' ? (system === 'dark' ? 'dark' : 'light') : mode;
 
   const theme = useMemo(
-    () => buildTheme(scheme, heroKey, accentOverride),
-    [scheme, heroKey, accentOverride],
+    () => buildTheme(scheme, heroKey, accentOverride, season),
+    [scheme, heroKey, accentOverride, season],
   );
 
   const hero = heroKey ? HERO_THEMES[heroKey] : null;
@@ -132,12 +150,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       heroImage: hero ? hero.image : null,
       heroBlur: hero ? hero.blur : undefined,
       heroLabel: hero ? hero.label : undefined,
+      season,
       setMode,
       setAccentOverride,
       setFontScale,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, scheme, mode, accentOverride, fontScale, heroKey],
+    [theme, scheme, mode, accentOverride, fontScale, heroKey, season],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
