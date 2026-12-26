@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * build-bible.js — transforme la Baiboly MG1865 corrigée (source/verses_complete_66books.json,
  * décodée depuis l'app « Baiboly & Fihirana Protestanta ») en un bundle compact

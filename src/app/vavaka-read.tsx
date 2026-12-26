@@ -14,7 +14,7 @@ import { useI18n } from '@/lib/i18n';
 import { useSafeBack } from '@/lib/nav';
 import { FONTS, HEADER, RADII, SPACING } from '@/theme/colors';
 import { cardShadow } from '@/theme/elevation';
-import { useTheme } from '@/theme/ThemeProvider';
+import { ReadingTheme, useTheme } from '@/theme/ThemeProvider';
 
 // Encadré « corail clair » pour le texte du verset (popup de référence).
 const CORAL_BG = 'rgba(216,90,48,0.10)';
@@ -23,7 +23,15 @@ const CORAL_BORDER = 'rgba(216,90,48,0.28)';
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export default function VavakaReadScreen() {
-  const { theme, fontScale } = useTheme();
+  return (
+    <ReadingTheme>
+      <VavakaReadScreenInner />
+    </ReadingTheme>
+  );
+}
+
+function VavakaReadScreenInner() {
+  const { theme, fontScale, verseFamily } = useTheme();
   const { t } = useI18n();
   const goBack = useSafeBack('/vavaka');
   const bodySize = 15.5 * fontScale;
@@ -65,10 +73,10 @@ export default function VavakaReadScreen() {
 
   // Rend une ligne en transformant les références (ex. « Jaona 4:29 ») en liens cliquables.
   const renderLine = (line: string, key: number) => {
-    if (!linkRe) return <Text key={key} style={[styles.line, { color: theme.verse, fontSize: bodySize, lineHeight: bodySize * 1.6 }]}>{line}</Text>;
+    if (!linkRe) return <Text key={key} style={[styles.line, { fontFamily: verseFamily, color: theme.verse, fontSize: bodySize, lineHeight: bodySize * 1.6 }]}>{line}</Text>;
     const segs = line.split(linkRe);
     return (
-      <Text key={key} style={[styles.line, { color: theme.verse, fontSize: bodySize, lineHeight: bodySize * 1.6 }]}>
+      <Text key={key} style={[styles.line, { fontFamily: verseFamily, color: theme.verse, fontSize: bodySize, lineHeight: bodySize * 1.6 }]}>
         {segs.map((seg, i) =>
           refByRaw.has(seg) ? (
             <Text
@@ -138,7 +146,7 @@ export default function VavakaReadScreen() {
             <View style={[styles.verseBox, { backgroundColor: CORAL_BG, borderColor: CORAL_BORDER }]}>
               {reading && reading.verses.length > 0 ? (
                 reading.verses.map((v) => (
-                  <Text key={v.n} style={[styles.verseText, { color: theme.text, fontSize: bodySize, lineHeight: bodySize * 1.55 }]}>
+                  <Text key={v.n} style={[styles.verseText, { fontFamily: verseFamily, color: theme.text, fontSize: bodySize, lineHeight: bodySize * 1.55 }]}>
                     <Text style={[styles.verseNum, { color: accent }]}>{v.n} </Text>
                     {v.text}
                   </Text>

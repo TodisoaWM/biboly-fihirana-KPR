@@ -23,7 +23,7 @@ import { useProfile } from '@/lib/profile';
 import { ToastProvider } from '@/lib/toast';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
-/** Reprogramme la notif quotidienne (6h) à chaque ouverture de l'app. */
+/** Planifie les notifs des prochains jours (6h) à l'ouverture et au changement de langue. */
 function NotifScheduler() {
   const profile = useProfile();
   const lang = ((profile.language as Lang) || 'mg') as Lang;

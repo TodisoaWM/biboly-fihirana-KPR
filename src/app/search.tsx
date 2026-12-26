@@ -21,7 +21,7 @@ function Label({ children }: { children: string }) {
 }
 
 export default function SearchScreen() {
-  const { theme } = useTheme();
+  const { theme, verseFamily } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
   const goBack = useSafeBack('/(tabs)');
@@ -177,7 +177,7 @@ export default function SearchScreen() {
                   <Text style={[styles.ref, { color: theme.primary }]}>
                     {v.bookName} {v.chapter}:{v.verse}
                   </Text>
-                  <Text style={[styles.verseText, { color: theme.verse }]} numberOfLines={2}>
+                  <Text style={[styles.verseText, { fontFamily: verseFamily, color: theme.verse }]} numberOfLines={2}>
                     {v.text}
                   </Text>
                 </View>

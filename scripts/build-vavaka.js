@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 /**
  * build-vavaka.js — transforme les prières (source/vavaka_all.json) en bundle
  * app compact : src/data/vavaka.data.json

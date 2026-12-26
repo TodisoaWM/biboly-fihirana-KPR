@@ -71,12 +71,15 @@ export function getCalendarByMonth(): MonthGroup[] {
   return groups;
 }
 
+/** Entrée exacte pour une date ISO, ou `null` si le calendrier ne la couvre pas. */
+export function findMofonainaByISO(iso: string): MofonainaEntry | null {
+  return CALENDAR.find((x) => x.date === iso) ?? null;
+}
+
+/** Entrée pour une date ISO (défaut : aujourd'hui) ; sinon la plus proche avant CETTE date. */
 export function getMofonainaByISO(iso?: string): MofonainaEntry {
-  if (iso) {
-    const e = CALENDAR.find((x) => x.date === iso);
-    if (e) return e;
-  }
-  return getMofonainaForDate();
+  if (!iso) return getMofonainaForDate();
+  return findMofonainaByISO(iso) ?? getMofonainaForDate(fromISO(iso));
 }
 
 export const USER = {

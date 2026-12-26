@@ -2,11 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { getMofonainaByISO, toISO } from '@/data/mofonaina';
+import { findMofonainaByISO, getMofonainaByISO, toISO } from '@/data/mofonaina';
 import { birthdayMessage, birthdayNotifTitle, birthdaysOn } from '@/lib/birthdays';
 import { ensureDailyTitleId, titleText, type Lang } from '@/lib/dailyTitle';
 
-const SCHEDULED_KEY = 'mofonaina.notif.scheduledFor.v1';
+const SCHEDULED_KEY = 'mofonaina.notif.scheduledFor.v2';
 const CHANNEL_ID = 'daily';
 
 // Affiche la notif même app au premier plan (natif uniquement).
@@ -40,6 +40,9 @@ export async function requestNotifPermission(): Promise<boolean> {
   return req.granted;
 }
 
+/** Nombre de jours planifiés d'avance (≤ 3 notifs/jour, sous la limite iOS de 64). */
+const DAYS_AHEAD = 7;
+
 /** Prochain 6h00 : aujourd'hui si l'on est avant 6h, sinon demain. */
 function nextSixAM(from: Date = new Date()): Date {
   const d = new Date(from);
@@ -48,64 +51,81 @@ function nextSixAM(from: Date = new Date()): Date {
   return d;
 }
 
+function addDays(d: Date, n: number): Date {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
+}
+
 /** Corps figé validé : « Mofon'aina — {theme}. {reference}. Ny mofon'aina anjaranao androany. » */
 function buildBody(theme: string, reference: string): string {
   return `Mofon'aina — ${theme}. ${reference}. Ny mofon'aina anjaranao androany.`;
 }
 
-/**
- * Reprogramme, si nécessaire, LA notification quotidienne unique au prochain
- * 6h00, avec le thème/référence + le titre tiré pour ce jour-là. `repeats:false`
- * (le contenu d'un trigger répété serait figé) → on la re-planifie à chaque
- * ouverture de l'app. Silencieux, sans action utilisateur.
- */
-export async function ensureDailyNotificationScheduled(lang: Lang): Promise<void> {
+/** Programme les notifications (Mofon'aina + anniversaires) d'un jour, à 6h00. */
+async function scheduleDay(fire: Date, lang: Lang): Promise<void> {
+  const trigger = { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fire, channelId: CHANNEL_ID } as const;
+
+  // Mofon'aina : seulement si le calendrier couvre ce jour (sinon on répéterait
+  // la dernière lecture connue jour après jour).
+  const fireISO = toISO(fire);
+  const entry = findMofonainaByISO(fireISO);
+  if (entry) {
+    const titleId = await ensureDailyTitleId(fireISO);
+    await Notifications.scheduleNotificationAsync({
+      content: { title: titleText(titleId, lang), body: buildBody(entry.theme, entry.reference), sound: 'default' },
+      trigger,
+    });
+  }
+
+  // Anniversaires : jour J, et rappel J-1 pour ceux du lendemain — même horaire.
+  const today = birthdaysOn(fire);
+  if (today.length > 0) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: birthdayNotifTitle(lang), body: birthdayMessage('today', today, lang), sound: 'default' },
+      trigger,
+    });
+  }
+  const tomorrow = birthdaysOn(addDays(fire, 1));
+  if (tomorrow.length > 0) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: birthdayNotifTitle(lang), body: birthdayMessage('reminder', tomorrow, lang), sound: 'default' },
+      trigger,
+    });
+  }
+}
+
+async function scheduleAhead(lang: Lang): Promise<void> {
   if (Platform.OS === 'web') return;
   const granted = await requestNotifPermission();
   if (!granted) return;
   await ensureChannel();
 
-  const fire = nextSixAM();
-  const fireISO = toISO(fire);
-  const already = await AsyncStorage.getItem(SCHEDULED_KEY);
-  if (already === fireISO) return; // déjà programmée pour ce jour → rien à faire
+  const first = nextSixAM();
+  // Signature : premier jour planifié + langue. Identique → déjà à jour.
+  const signature = `${toISO(first)}|${lang}|${DAYS_AHEAD}`;
+  if ((await AsyncStorage.getItem(SCHEDULED_KEY)) === signature) return;
 
   await Notifications.cancelAllScheduledNotificationsAsync();
-  const titleId = await ensureDailyTitleId(fireISO);
-  const entry = getMofonainaByISO(fireISO);
-  await Notifications.scheduleNotificationAsync({
-    content: { title: titleText(titleId, lang), body: buildBody(entry.theme, entry.reference), sound: 'default' },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fire, channelId: CHANNEL_ID },
-  });
-
-  // Anniversaires : jour J (tombe le jour de `fire`) et rappel J-1 (tombe le lendemain
-  // de `fire`) — programmés au même horaire (6h) que la notif Mofon'aina du jour.
-  const todayBirthdays = birthdaysOn(fire);
-  if (todayBirthdays.length > 0) {
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: birthdayNotifTitle(lang),
-        body: birthdayMessage('today', todayBirthdays, lang),
-        sound: 'default',
-      },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fire, channelId: CHANNEL_ID },
-    });
+  for (let i = 0; i < DAYS_AHEAD; i++) {
+    await scheduleDay(addDays(first, i), lang);
   }
-  const tomorrow = new Date(fire);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowBirthdays = birthdaysOn(tomorrow);
-  if (tomorrowBirthdays.length > 0) {
-    await Notifications.scheduleNotificationAsync({
-      content: {
-        title: birthdayNotifTitle(lang),
-        body: birthdayMessage('reminder', tomorrowBirthdays, lang),
-        sound: 'default',
-      },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: fire, channelId: CHANNEL_ID },
-    });
-  }
+  await AsyncStorage.setItem(SCHEDULED_KEY, signature);
+}
 
-  await AsyncStorage.setItem(SCHEDULED_KEY, fireISO);
+let pending: Promise<void> = Promise.resolve();
+
+/**
+ * Planifie les notifications des {@link DAYS_AHEAD} prochains jours (6h00) :
+ * elles arrivent même si l'app n'est pas ouverte pendant quelques jours. Chaque
+ * notif garde un contenu propre à son jour (`repeats:false`). Reprogrammé à
+ * l'ouverture de l'app et au changement de langue ; les appels sont mis en file
+ * pour qu'une replanification n'en annule pas une autre en cours.
+ */
+export function ensureDailyNotificationScheduled(lang: Lang): Promise<void> {
+  const run = pending.then(() => scheduleAhead(lang));
+  pending = run.catch(() => {});
+  return run;
 }
 
 /**

@@ -47,17 +47,18 @@ async function saveState(s: State): Promise<void> {
   }
 }
 
-/** Ne garde que les dates récentes (hier/aujourd'hui/demain) pour éviter la croissance infinie. */
-function pruneDates(map: Record<string, number>, keepAround: string): Record<string, number> {
-  const d = new Date(keepAround);
-  const keep = new Set<string>();
-  for (let i = -1; i <= 1; i++) {
-    const x = new Date(d);
-    x.setDate(d.getDate() + i);
-    keep.add(toISO(x));
-  }
+/**
+ * Oublie les dates passées (avant hier) pour éviter la croissance infinie, mais
+ * garde les jours à venir : les notifications sont planifiées plusieurs jours
+ * d'avance et doivent retrouver le même titre que l'accueil ce jour-là.
+ * Comparaison de chaînes YYYY-MM-DD (pas de `new Date(iso)`, lu en UTC).
+ */
+function pruneDates(map: Record<string, number>, now: Date = new Date()): Record<string, number> {
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const minISO = toISO(yesterday);
   const out: Record<string, number> = {};
-  for (const k of Object.keys(map)) if (keep.has(k)) out[k] = map[k];
+  for (const k of Object.keys(map)) if (k >= minISO) out[k] = map[k];
   return out;
 }
 
@@ -81,7 +82,7 @@ export function drawDailyTitle(state: State, allIds: number[], iso: string): { p
     newState: {
       remainingPool: newRemaining,
       lastUsedId: pickedId,
-      titlesByDate: { ...pruneDates(state.titlesByDate, iso), [iso]: pickedId },
+      titlesByDate: { ...pruneDates(state.titlesByDate), [iso]: pickedId },
     },
   };
 }
